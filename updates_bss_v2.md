@@ -413,6 +413,29 @@ Cuts and presentation (pages 19 to 17)
 4. Paper: new Table VI and results paragraph; abstract (200 words), contribution (5), evaluation setup, Section IV-C sentence restored, Threats (one model, author-written instructions), Future Directions, Conclusion and Note to Practitioners updated; footnote names revision 5abb43c for the simulation and 614e172 for the parser study. Paper is 18 pages; page 18 holds the last quarter column of references.
 5. The OpenAI key used was exposed in the conversation via an IDE selection; the user chose to use it. It should be rotated.
 
+2026-11-28 - Note to Practitioners removed
+
+1. Dropped for now; every point is covered in the body (trust model in IV-C and Fig. 1, deterministic gate in Limitations, why the planner must see the rule in Section V, stale-plan protection in the update protocol, scope in Threats). Restore it if the venue is IEEE T-ASE, which requires one. Removed LaTeX, verbatim:
+
+{\renewcommand{\abstractname}{Note to Practitioners}
+\begin{abstract}
+Robots and software agents that take instructions from people need a way to
+turn ``never do this when\ldots'' into behavior that is guaranteed, auditable,
+and still efficient. This paper shows how to do so without trusting the
+language model: the model only proposes a structured rule, which is
+type-checked, checked for conflicts with the robot's capabilities and with
+the previous rule, and then compiled into one function that both the planner
+and a small runtime gate evaluate. The gate is deterministic and can run
+inside existing control software; it guarantees that no executed action
+violates the active rule, given correct state information. The planner must
+see the same rule, because a gate that only corrects an unaware planner can
+waste most of the attainable value, and a reward penalty must be tuned to
+the instance. New instructions take effect at the next decision while the
+plan is recomputed in the background, and stale plans cannot overwrite newer
+ones. The method has been evaluated in simulation only; its language front
+end has been tested on 50 instructions with one language model.
+\end{abstract}}
+
 TBD
 
 Pending

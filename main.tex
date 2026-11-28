@@ -107,25 +107,6 @@ rejected instructions, and discards out-of-order planner results; and a
 language-model parser produced no wrong rule on 50 instructions.
 \end{abstract}
 
-{\renewcommand{\abstractname}{Note to Practitioners}
-\begin{abstract}
-Robots and software agents that take instructions from people need a way to
-turn ``never do this when\ldots'' into behavior that is guaranteed, auditable,
-and still efficient. This paper shows how to do so without trusting the
-language model: the model only proposes a structured rule, which is
-type-checked, checked for conflicts with the robot's capabilities and with
-the previous rule, and then compiled into one function that both the planner
-and a small runtime gate evaluate. The gate is deterministic and can run
-inside existing control software; it guarantees that no executed action
-violates the active rule, given correct state information. The planner must
-see the same rule, because a gate that only corrects an unaware planner can
-waste most of the attainable value, and a reward penalty must be tuned to
-the instance. New instructions take effect at the next decision while the
-plan is recomputed in the background, and stale plans cannot overwrite newer
-ones. The method has been evaluated in simulation only; its language front
-end has been tested on 50 instructions with one language model.
-\end{abstract}}
-
 \begin{IEEEkeywords}
 Intent-Constrained MDP (ICMDP), Markov Decision Processes, Constrained MDPs,
 Intent Constraints, Large Language Models, Safe Reinforcement Learning,
