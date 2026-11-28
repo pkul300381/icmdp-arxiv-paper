@@ -460,6 +460,20 @@ Deferred by the user (2026-11-28): the AI-use disclosure is left out for now; th
 2. Removed: image1.png (unused by any version of the paper), old_v1_main.tex and old_v1_references.bib (identical to commit b5cca3e), backups/ (identical to commit b0850e4), output/review-markup (old build files). The two August manuscript PDFs from the root moved to output/pdf with the other old manuscripts.
 3. README and .gitignore updated for the new layout. An Overleaf upload bundle (main.tex, references.bib, figures/) is in output/overleaf and output/icmdp_overleaf.zip.
 
+2026-11-28 - ChatGPT second-round review triaged
+
+Adopted:
+1. Assumption A5: activation, hold transitions, and action authorization are linearizable; an authorization overtaken by an activation is re-evaluated before dispatch (reading one version before dispatch was not enough).
+2. Algorithm 1: new deterministic step "resolve g against g^(v); reject unnamed removals", so preserving earlier restrictions is a protocol property, not parser behavior. E9 states that its inputs are complete specifications, so resolution is the identity there (the code is unchanged and consistent).
+3. Section IV-B: empty parser output is rejected, but an explicit revocation of the last prohibition may activate the empty specification (c(empty) = A).
+4. After Theorem VI.2: parts (c) and (d) assume the exact old optimum; with overlapping updates, replanning starts from the latest values (convergence by contraction; monotonicity and the stale bound need the exact optimum; compliance holds regardless). Algorithm 1 replans "from the latest values", which is what the implementation does.
+5. Definition III.4: admissibility required along trajectories from s, not globally. Algorithm 1 marks the fallback branch as relevant only under relaxed feasibility.
+6. Abstract: "coNP-complete verification checks"; parser result as "no incorrect rule was accepted in a preliminary study of 50 author-written instructions" (also in the Conclusion). Abstract at 200 words.
+7. Remark after Definition III.1: "its optimization machinery is inherited" (the old wording implied every later result was known).
+8. Targeted literature check (exact penalties in MDPs, post-shield loss, runtime shield changes, greedy-loss bounds). Added: Zhang et al. P3O (IJCAI 2022, exact penalty for expected-cost CMDPs, next to Bertsekas); Brorholt et al. (AISoLA 2023, post-shield optimality loss observed empirically; Theorem V.5 bounds it); Konighofer et al. online shielding and Pranger et al. adaptive shielding (arXiv; shields recomputed as the environment model changes, not on operator rule replacement); Singh and Yee (1994) as the source of the greedy-policy bound in Theorem VI.2. No prior statement of the critical penalty as an advantage under the constrained optimum, or of a sharp loss bound for greedy repair, was found in this check.
+
+Not adopted: code-availability paragraph in place of the footnote (no gain); the suggested AI-use acknowledgment (deferred by the user to finalization); DOI archive (deferred).
+
 TBD
 
 Pending

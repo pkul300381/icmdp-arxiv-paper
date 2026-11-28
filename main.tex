@@ -91,14 +91,14 @@ Planning-Aware Action Admissibility}
 Operators restrict autonomous agents through natural-language
 instructions such as ``do not move fast when a person is within 2~m.'' We
 formulate the \emph{Intent-Constrained Markov Decision Process} (ICMDP),
-which makes three objects explicit: the actions operationally available in
-each state, a compiled rule that excludes actions as a function of state, and
+which makes three objects explicit: the actions available in
+each state, a compiled rule excluding actions as a function of state, and
 the rule version governing each decision. A language model proposes a
 typed specification outside the trusted boundary; deterministic validation
 and compilation produce one rule that the planner evaluates on hypothetical
 future states and an independent gate on every executed action. Because the
 rule is symbolic, its feasibility and its relation to the previous version
-are certified before activation by coNP-complete satisfiability
+are certified before activation by coNP-complete verification
 checks. We characterize alternatives exactly: the critical
 reward penalty that reproduces a rule, which reaches $\Delta/(1-\gamma)$ in
 the worst case; the infeasibility of full-support policies for the
@@ -106,8 +106,9 @@ zero-budget constrained MDP; and the sharp worst-case loss
 $\gamma\Delta/(1-\gamma)$ of a gate that repairs an unconstrained policy. In
 a simulated warehouse, the repairing gate loses 11.8\% of the optimal value;
 end-to-end activation enforces a new rule at the next decision, holds on
-rejected instructions, and discards out-of-order planner results; and a
-language-model parser produced no wrong rule on 50 author-written instructions.
+rejected instructions, and discards out-of-order planner results; and no
+incorrect rule was accepted in a preliminary study of 50 author-written
+instructions.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -235,7 +236,10 @@ part of policy optimization \cite{lin2021actionconstrained}. Shielding
 synthesizes an action-level intervention mechanism from temporal-logic
 specifications \cite{alshiekh2018shielding}, with probabilistic
 \cite{jansen2020probshields} and partially observable
-\cite{carr2023pomdpshield} variants that compute the shield from a model;
+\cite{carr2023pomdpshield} variants that compute the shield from a model,
+and online and adaptive shields that recompute it as the environment model
+changes \cite{konighofer2022online,pranger2020adaptive}, though not when an
+operator replaces the specification;
 Zhao et al.~\cite{zhao2023statewise} survey constraints that must hold at
 every step rather than in expectation. Specification-guided RL likewise
 studies formal specifications as an alternative to reward-only task definition
@@ -578,7 +582,7 @@ operates only over the effective admissible set defined below.
 \end{definition}
 
 For a fixed rule, an ICMDP is an MDP with state-dependent action sets
-$\cA_I(s)$, and every fixed-rule result below is inherited from that setting.
+$\cA_I(s)$, and its optimization machinery is inherited from that setting.
 The decomposition is kept because the two parts have different owners and
 lifecycles: $\cA_0$ is fixed by the platform, while $I$ comes from an
 operator, is validated and checked on its own, changes without any change to
@@ -687,9 +691,10 @@ that the Bellman operator is well defined over the full state space.
 \begin{definition}[Forward Feasibility]
 \label{def:forward_feasibility}
 A state $s$ is \emph{forward-feasible} under compiled rule $I$ if there exists
-a policy supported on $\cA_I$ such that, started from $s_0=s$, every state
-$s_t$, $t\geq0$, that it reaches satisfies $\cA_I(s_t)\neq\emptyset$ almost
-surely. The
+a policy that, started from $s_0=s$, selects $a_t\in\cA_I(s_t)$ at every
+decision $t\geq0$ almost surely; in particular, every state it reaches has a
+nonempty admissible set. Admissibility is required only along these
+trajectories, not at states they never reach. The
 condition can be checked exactly only when a transition model and a tractable
 reachability or viability method are available; otherwise the runtime monitor
 establishes current-state nonemptiness but not the existence of a feasible
@@ -720,8 +725,10 @@ states which of them it uses.
   intent-feasible (Definition~\ref{def:feasibility}).
   \item \label{as:trust} \emph{Trusted enforcement.} The grounding data,
   validator, compiler, active-rule store, state source, and runtime gate behave
-  as specified; rule activation is atomic, and each decision reads the hold
-  flag and one active version before its action is dispatched.
+  as specified; rule activation, hold transitions, and action authorization
+  are linearizable, so each dispatched action is authorized against the state,
+  hold flag, and rule version in force at its decision boundary, and an
+  authorization overtaken by an activation is re-evaluated before dispatch.
 \end{enumerate}
 Assumption~\ref{as:spec} concerns interpretation and is examined in
 Section~\ref{subsec:enforcement}; Assumption~\ref{as:feas} can be relaxed to
@@ -923,6 +930,8 @@ action values $Q$ used to repair a rejected proposal.
   \State request clarification; \Return $I^{(v)}$
   \Comment{remain on hold}
 \EndIf
+\State $g\gets$ resolve $g$ against $g^{(v)}$; reject unnamed removals
+  \Comment{Sec.~\ref{subsec:update_protocol}}
 \State $I_{\mathrm{new}}\gets c(g)$
 \If{$\Phi^g_\emptyset$ has a satisfying assignment $\sigma$}
   \State report $\sigma$ as a potential conflict; \Return $I^{(v)}$
@@ -931,11 +940,12 @@ action values $Q$ used to repair a rejected proposal.
 \State flag vacuous and redundant prohibitions to the user
 \If{$\cA_0(s_t)\cap I_{\mathrm{new}}(s_t)=\emptyset$ or not forward-feasible}
   \State invoke the fallback; \Return $I^{(v)}$
+  \Comment{under relaxed feasibility}
 \EndIf
 \State classify: tightening if $g\preceq g^{(v)}$, loosening if $g^{(v)}\preceq g$
 \State atomically $I^{(v+1)}\gets I_{\mathrm{new}}$; archive $I^{(v)}$;
   $t_{\mathrm{a}}\gets$ now
-\State leave hold; replan by~\eqref{eq:intent_vk} from $V^*_{I^{(v)}}$ as job $v{+}1$
+\State leave hold; replan by~\eqref{eq:intent_vk} from the latest values, job $v{+}1$
   \Comment{async.}
 \State install the job's result only while $v{+}1$ is active
 \State \Return $I^{(v+1)}$
@@ -1030,9 +1040,12 @@ types, and converts quantities to declared canonical units. An unknown action,
 unknown field, ambiguous grounding, missing required value, value of the
 wrong type, or incompatible unit causes $v_x$ to return $\bot$; it is not
 interpreted as a false condition. An omitted condition is a missing value,
-not an unconditional prohibition, which must be written with $\top$; an
-empty specification is likewise rejected, since it means that the parser
-found nothing to enforce.
+not an unconditional prohibition, which must be written with $\top$; empty
+parser output is likewise rejected, since it means that the parser found
+nothing to enforce. An empty specification can still become active, through
+an explicit revocation of the last active prohibition
+(Section~\ref{subsec:update_protocol}), and then $c(\emptyset)(s)=\cA$ and
+$\cA_I(s)=\cA_0(s)$.
 Validated fields must be total on the declared state representation. A missing
 field at evaluation time is an enforcement failure and invokes the configured
 hold or escalation behavior rather than defaulting to $\mathsf{false}$.
@@ -1399,7 +1412,8 @@ action in $\cA_0(s)$ may be selected.
 \label{subsec:penalty}
 
 In constrained optimization, a penalty is exact above a threshold set by
-the Lagrange multipliers \cite{bertsekas1975exact}.
+the Lagrange multipliers \cite{bertsekas1975exact}, and the same holds for
+expected-cost constraints in safe RL \cite{zhang2022p3o}.
 Theorem~\ref{thm:penalty} gives the counterpart for an ICMDP: the threshold
 is an advantage under the constrained optimum, and its worst case depends
 only on the reward range and the discount.
@@ -1602,7 +1616,9 @@ value function is written $V^{\mathrm{gate}}$. Theorem~\ref{thm:runtime_gap}
 concerns this repair rule, which is what a gate added to an existing planner
 does by default. Guards with lookahead, replanning after an intervention, or
 a safety game solved over the rule are not covered; such guards bring the
-rule into planning and move toward the design advocated here.
+rule into planning and move toward the design advocated here. That a shield
+applied only after learning can cost optimality has been observed
+empirically \cite{brorholt2023hybrid}; the theorem bounds the loss.
 
 \begin{theorem}[Greedy runtime repair]
 \label{thm:runtime_gap}
@@ -1859,7 +1875,7 @@ $V_k=T_{\mathrm{new}}^kV_0\geq T_{\mathrm{new}}^kV^*_{\mathrm{new}}=
 V^*_{\mathrm{new}}$. The rate follows from Lemma~\ref{thm:contraction}, since
 $V_k-V^*_{\mathrm{new}}=T_{\mathrm{new}}^kV_0-T_{\mathrm{new}}^kV^*_{\mathrm{new}}$.
 A greedy policy maximizes over $\cA_{I_{\mathrm{new}}}(s)$, so it is
-admissible. The standard bound for greedy policies \cite{puterman1994}
+admissible. The standard bound for greedy policies \cite{singh1994upper}
 states that a policy greedy with respect to a value function within
 $\varepsilon$ of optimal loses at most $2\gamma\varepsilon/(1-\gamma)$; taking
 $\varepsilon=\gamma^k\lVert V^*_{\mathrm{old}}-V^*_{\mathrm{new}}\rVert_\infty$
@@ -1875,7 +1891,12 @@ $\mu_{\mathrm{stale}}=\mu_{\mathrm{gate}}$.
 \end{proof}
 
 Part~(a) is the formal content of separating enforcement from optimization,
-and part~(d) prices the interval in which they differ. How much a warm start
+and part~(d) prices the interval in which they differ. Parts~(c) and~(d)
+refer to the exact optimum of the old rule. When a new instruction arrives
+before replanning for the previous one has finished, replanning starts from
+the latest values available; contraction still gives convergence from any
+bounded start, but monotone decrease and the bound in~(d) need the exact old
+optimum, while compliance, part~(a), holds regardless. How much a warm start
 saves depends on the distance between the old and new optima
 (Section~\ref{sec:evaluation}); what it always gives is a certified upper
 bound at every iteration. In the warehouse example, the wet-floor rule $I_2$
@@ -2084,7 +2105,8 @@ C out of order & versioned   & 0    & 2  & 1 & 46.3 \\
 \paragraph{Versioned updates (Theorem~\ref{thm:updates})}
 Three scenarios exercise Algorithm~\ref{alg:activation} end to end in closed
 loop, starting from $\Iprox$ (Table~\ref{tab:lifecycle}). Each instruction's
-raw parser output passes through the real validator, static checks,
+raw parser output, written as the complete specification to activate so that
+update resolution is the identity, passes through the real validator, static checks,
 current-state check, classification, and atomic installation; replanning is a
 real warm-started value iteration whose result is delivered after a set
 delay. In scenario~A, the wet-floor rule arrives at decision 200; it is
@@ -2394,8 +2416,8 @@ worst case, full-support policies cannot meet the equivalent zero-budget
 constraint, and a gate that repairs an unconstrained or stale policy can lose
 up to the sharp bound $\gamma\Delta/(1-\gamma)$. The simulation showed each
 effect on a warehouse robot and exercised the versioned activation path end
-to end, and a language-model parser produced no wrong rule on 50 test
-instructions. Whether a compiled rule means what the user meant cannot be
+to end, and no incorrect rule was accepted in a preliminary parser study
+of 50 author-written instructions. Whether a compiled rule means what the user meant cannot be
 settled by validation, and the approach remains to be tested on operators' own phrasing, with real perception, and on a physical robot.
 
 % -----------------------------------------------------------------------
