@@ -436,6 +436,24 @@ ones. The method has been evaluated in simulation only; its language front
 end has been tested on 50 instructions with one language model.
 \end{abstract}}
 
+2026-11-28 - External reviews (Gemini, ChatGPT) triaged
+
+Gemini: its "critical" findings (Algorithm 2 membership, Lemma IV.2(a) negation, italic max, "V^sate", overlapping floats) were artifacts of PDF text extraction; the source and the rendered pages are correct. Fixed: forward-feasibility indexing, the convergence sentence in III-C, the Table I caption, A-LAMP named in the text.
+
+ChatGPT, adopted (each one sentence to one paragraph):
+1. Remark after Definition III.1: a fixed-rule ICMDP is an MDP with state-dependent action sets; the decomposition is kept for ownership, separate validation, updates without changes to R or P, and audit attribution.
+2. Section VI-A: versioned ICMDP with rules I^(1), I^(2), ... and version index nu_t, A_t(s) = A_0(s) cap I^(nu_t)(s); value functions are per version.
+3. Update protocol: the candidate is always the complete specification (additions composed by union, removals named), and the validated specification can be rendered deterministically for operator confirmation.
+4. Assumption A5: each decision reads the hold flag and one active version before dispatch. Algorithm 2 now checks the hold flag first.
+5. After Proposition IV.6: global feasibility does not imply nonempty robust sets.
+6. Theorem V.5 renamed "Greedy runtime repair".
+7. Section V-A cites Bertsekas (1975) on exact penalties; Theorem V.1 is positioned as the ICMDP counterpart.
+8. Stopping rule stated for gamma in (0,1); 6 ft = 1.8288 m; docking count replaced by attempt times; timer obligation wording; run-in heading punctuation; PDF metadata; keywords alphabetical; abstract says "author-written" (200 words).
+
+Not adopted: new benchmarks, stronger runtime baselines, a larger multi-model parser study, Z3 comparison and real concurrency experiments (future work, not this round); three-contribution restructure, research questions and a new title (churn); solver-timeout and invalid-Q handling (implementation detail; our exhaustive check is complete).
+
+Open, for the authors: IEEE requires disclosure of AI-generated content in the acknowledgments; decide the wording. Consider a Zenodo DOI for the code release.
+
 TBD
 
 Pending
