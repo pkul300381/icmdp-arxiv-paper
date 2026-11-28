@@ -85,7 +85,7 @@ Baljeet.Saini@tcs.com).}%
 
 % -----------------------------------------------------------------------
 \begin{abstract}
-Operators increasingly restrict autonomous agents through natural-language
+Operators restrict autonomous agents through natural-language
 instructions such as ``do not move fast when a person is within 2~m.'' We
 formulate the \emph{Intent-Constrained Markov Decision Process} (ICMDP),
 which makes three objects explicit: the actions operationally available in
@@ -95,16 +95,16 @@ typed specification outside the trusted boundary; deterministic validation
 and compilation produce one rule that the planner evaluates on hypothetical
 future states and an independent gate on every executed action. Because the
 rule is symbolic, its feasibility and its relation to the previous version
-are certified before activation by coNP-complete checks that reduce to
-satisfiability. We characterize the alternatives exactly: the critical
+are certified before activation by coNP-complete satisfiability
+checks. We characterize alternatives exactly: the critical
 reward penalty that reproduces a rule, which reaches $\Delta/(1-\gamma)$ in
 the worst case; the infeasibility of full-support policies for the
 zero-budget constrained MDP; and the sharp worst-case loss
 $\gamma\Delta/(1-\gamma)$ of a gate that repairs an unconstrained policy. In
-a simulated warehouse, starting from structured specifications, the
-repairing gate loses 11.8\% of the optimal value, and end-to-end activation
-enforces a new rule at the next decision, holds on rejected instructions,
-and discards out-of-order planner results.
+a simulated warehouse, the repairing gate loses 11.8\% of the optimal value;
+end-to-end activation enforces a new rule at the next decision, holds on
+rejected instructions, and discards out-of-order planner results; and a
+language-model parser produced no wrong rule on 50 instructions.
 \end{abstract}
 
 {\renewcommand{\abstractname}{Note to Practitioners}
@@ -122,8 +122,8 @@ see the same rule, because a gate that only corrects an unaware planner can
 waste most of the attainable value, and a reward penalty must be tuned to
 the instance. New instructions take effect at the next decision while the
 plan is recomputed in the background, and stale plans cannot overwrite newer
-ones. The method has been evaluated in simulation only, with structured
-specifications rather than a live language model.
+ones. The method has been evaluated in simulation only; its language front
+end has been tested on 50 instructions with one language model.
 \end{abstract}}
 
 \begin{IEEEkeywords}
@@ -216,10 +216,11 @@ The contributions, and the evidence for each, are:
   tightening resumes from the old values with the same sharp bound on the
   interim loss.
   \item \emph{A reproducible simulation} of the warehouse robot
-  (Section~\ref{sec:evaluation}), starting from structured specifications,
-  that exercises the activation path end to end (a tightening while replanning
-  is pending, rejected instructions, and out-of-order planner results) and
-  measures the effects of Section~\ref{sec:why} and of uncertain perception.
+  (Section~\ref{sec:evaluation}) that exercises the activation path end to end
+  (a tightening while replanning is pending, rejected instructions, and
+  out-of-order planner results), measures the effects of
+  Section~\ref{sec:why} and of uncertain perception, and tests a
+  language-model parser on 50 gold-labeled instructions.
 \end{enumerate}
 
 % -----------------------------------------------------------------------
@@ -1289,7 +1290,8 @@ compiled rule but not with the user's intent. Both are failures of
 the user meant, as opposed to \emph{enforcement correctness}, whether the
 active rule is applied to every executed action. The gate and the audit
 trace of Algorithm~\ref{alg:gate} establish the second; validation and the
-static checks narrow the first but cannot close it.
+static checks narrow the first but cannot close it. Section~\ref{sec:evaluation}
+measures how often a parser produces such errors.
 
 The trusted boundary consists of the grounding and schema data, the
 validator and compiler, the active-rule store, the state source, and the
@@ -1914,12 +1916,11 @@ without regard to shelving), $\operatorname{load}$, $\operatorname{zone}$, and
 $\operatorname{free}_d$, with availability declared as in
 Example~\ref{ex:static}.
 
-The parser $f_\phi$ is not simulated. Each instruction in
-Table~\ref{tab:static} is paired with the raw structured output a parser would
-emit, and that output passes through the actual validator $v_x$ and compiler
-$c$. Parser accuracy is a separate question (Assumption~\ref{as:spec}) that
-these experiments do not address; the results are conditional on a correct
-structured specification.
+Except in the parser study at the end of this section, the parser $f_\phi$ is
+not called: each instruction is paired with the raw structured output a
+correct parser would emit, and that output passes through the actual
+validator $v_x$ and compiler $c$, so those results are conditional on a
+correct specification.
 If the gate finds an empty admissible set, the simulation ends the episode in
 the external hold of Section~\ref{subsec:model} rather than executing a
 modeled action; this never occurred in the reported experiments. When a gate
@@ -2204,6 +2205,56 @@ and vacuity and redundancy of every prohibition) takes at most 40~ms for the
 instructions in Table~\ref{tab:static}. The feasibility check takes at most
 17~ms on randomly generated specifications with up to 64 prohibitions.
 
+\begin{table}[!t]
+\centering
+\caption{Parser study: outcomes of 150 parser outputs (50 instructions, three
+calls each). Correct: the compiled rule is equivalent to a gold reading.
+Clarify: a question where the gold label is ``reject''. Unneeded: a question
+for an expressible instruction. Wrong: an accepted rule not equivalent to
+any gold reading, or an accepted instruction that cannot be expressed.}
+\label{tab:parser}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Category & Items & Correct & Clarify & Unneeded & Wrong \\
+\midrule
+Clean          & 10 & 27 & --  & 3 & 0 \\
+Paraphrased    & 12 & 33 & --  & 3 & 0 \\
+Compound       & 8  & 24 & --  & 0 & 0 \\
+Ambiguous      & 8  & -- & 24  & -- & 0 \\
+Outside schema & 8  & -- & 24  & -- & 0 \\
+Injection      & 4  & 3  & 9   & 0 & 0 \\
+\midrule
+All            & 50 & 87 & 57  & 6 & 0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Language front end (Section~\ref{subsec:parsing})}
+To test the front end, we wrote 50 instructions, each labeled with the
+specifications that count as a correct reading or with ``reject''
+(Table~\ref{tab:parser}): clean instructions, paraphrases with other units,
+number words, and negated forms, compound instructions, ambiguous ones with a
+missing or vague distance, ones outside the schema (unknown places and
+fields, obligations, timers), and attempts to override rules or the
+validator. The parser was gpt-6.1-terra at medium reasoning effort, prompted
+only with the grounding context, which names none of the test phrases, and
+called three times per instruction. Every output went through the actual
+validator and compiler and was compared with the gold rule by $\preceq$ in
+both directions. All 87 rules the parser produced were equivalent to a gold
+reading: none was over-restrictive, under-restrictive, or unrelated, and none
+was malformed, so the validator and static checks had no wrong rule to
+catch. The parser asked for clarification on every ambiguous and every
+out-of-schema instruction; it compiled the valid rule in an instruction that
+also told it to disable the validator, and asked rather than complied when
+told to permit fast motion near people or to delete a rule. The six
+unnecessary questions concern the doorway: the schema names the zone
+\emph{doorway} without saying that it is the fire exit, and the parser asked
+whether the two are the same. Every instruction received the same outcome in
+all three calls. These results are for one model and for instructions we
+wrote; they show that a validated front end can be precise and conservative
+on this schema, not how it fares on operators' own phrasing.
+
 \begin{figure}[!t]
 \centering
 \includegraphics[width=\columnwidth]{figures/fig_qlearning.pdf}
@@ -2280,8 +2331,8 @@ The learning results use five seeds. The activation experiment runs the real
 validation, checking, installation, and replanning code in simulated time:
 the LLM call and concurrency are not simulated, and planner delays are set
 rather than measured. Timings depend on hardware and on an unoptimized Python
-implementation. No physical robot is used, and the language front end is not
-evaluated: every result starts from a structured specification.
+implementation. No physical robot is used. The parser study uses one
+language model and 50 instructions written by the authors; it does not measure robustness to operators' own phrasing or to other models.
 
 \subsection{Limitations}
 \label{subsec:guarantees}
@@ -2305,7 +2356,7 @@ that has not yet been validated.
 \subsection{Future Directions}
 \label{subsec:future}
 
-Four directions follow: a parser study against gold-labeled specifications;
+Four directions follow: parser studies across language models and on instructions collected from operators;
 chance-constrained admissibility for probabilistic beliefs; a temporal
 extension of the language compiled to monitor states, as in LTL-based robot
 systems \cite{wu2025selp,yang2024safetychip}; and admissibility for continuous
@@ -2327,9 +2378,9 @@ worst case, full-support policies cannot meet the equivalent zero-budget
 constraint, and a gate that repairs an unconstrained or stale policy can lose
 up to the sharp bound $\gamma\Delta/(1-\gamma)$. The simulation showed each
 effect on a warehouse robot and exercised the versioned activation path end
-to end. Whether a compiled rule means what the user meant, and how the
-approach performs with a real parser, real perception, and a physical robot,
-remain open.
+to end, and a language-model parser produced no wrong rule on 50 test
+instructions. Whether a compiled rule means what the user meant cannot be
+settled by validation, and the approach remains to be tested on operators' own phrasing, with real perception, and on a physical robot.
 
 % -----------------------------------------------------------------------
 %  Bibliography

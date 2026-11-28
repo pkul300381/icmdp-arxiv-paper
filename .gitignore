@@ -38,3 +38,4 @@ sim/figures/
 # local secrets
 .env
 .env.*
+!.env.example
