@@ -474,6 +474,10 @@ Adopted:
 
 Not adopted: code-availability paragraph in place of the footnote (no gain); the suggested AI-use acknowledgment (deferred by the user to finalization); DOI archive (deferred).
 
+2026-11-28 - Future Directions removed
+
+1. Subsection IX-D deleted: each item was already stated in Threats to Validity, Limitations, Section IV-B or the Conclusion, and its three references are cited elsewhere.
+
 TBD
 
 Pending
