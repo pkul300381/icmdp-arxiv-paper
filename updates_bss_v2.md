@@ -454,6 +454,12 @@ Not adopted: new benchmarks, stronger runtime baselines, a larger multi-model pa
 
 Deferred by the user (2026-11-28): the AI-use disclosure is left out for now; the authors will review and revise the paper before finalization and decide it then. No Zenodo DOI for now.
 
+2026-11-28 - Repository cleanup
+
+1. sim/ removed from the paper repository; the code, results and figures live in github.com/b630-s/intent-constrained-mdp, and figures/ holds copies of its figure PDFs. All earlier versions of sim/ remain in this repository's git history.
+2. Removed: image1.png (unused by any version of the paper), old_v1_main.tex and old_v1_references.bib (identical to commit b5cca3e), backups/ (identical to commit b0850e4), output/review-markup (old build files). The two August manuscript PDFs from the root moved to output/pdf with the other old manuscripts.
+3. README and .gitignore updated for the new layout. An Overleaf upload bundle (main.tex, references.bib, figures/) is in output/overleaf and output/icmdp_overleaf.zip.
+
 TBD
 
 Pending

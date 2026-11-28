@@ -18,24 +18,15 @@
 *.dvi
 *.pdf
 
-# macOS
-.DS_Store
-
 # Figures included by main.tex
 !figures/*.pdf
 
-# Python
-__pycache__/
-*.pyc
+# macOS
+.DS_Store
 
-# Local backups and build/review outputs
-backups/
+# Local build and review outputs (old manuscripts, Overleaf bundle)
 output/
 
-# figures are copied into figures/ from the code repository
-sim/figures/
-
-# local secrets
+# Local secrets
 .env
 .env.*
-!.env.example
