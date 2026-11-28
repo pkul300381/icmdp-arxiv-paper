@@ -20,3 +20,14 @@
 
 # macOS
 .DS_Store
+
+# Figures included by main.tex
+!figures/*.pdf
+
+# Python
+__pycache__/
+*.pyc
+
+# Local backups and build/review outputs
+backups/
+output/

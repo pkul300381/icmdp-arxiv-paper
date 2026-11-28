@@ -1,36 +1,43 @@
-\documentclass[12pt]{article}
-
+%\documentclass[12pt]{article}
+\documentclass[journal]{IEEEtran}
 % -----------------------------------------------------------------------
 %  Packages
 % -----------------------------------------------------------------------
-\usepackage[margin=1in]{geometry}
+% \usepackage[margin=1in]{geometry}
 \usepackage{amsmath,amssymb,amsthm}
 \usepackage{mathtools}
 \usepackage{bm}
 \usepackage{graphicx}
+\usepackage{xcolor} % Review markup: red = proposed cut (Codex), orange = proposed cut (Claude review).
 \usepackage{booktabs}
 \usepackage{array}
-\usepackage{caption}
-\usepackage[section]{placeins}
 \usepackage{needspace}
-\usepackage[hidelinks]{hyperref}
 \usepackage[numbers,sort&compress]{natbib}
 \usepackage{microtype}
 \usepackage{enumitem}
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta,positioning}
+\usepackage{stmaryrd}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage[hidelinks]{hyperref}
+\algrenewcommand\algorithmicrequire{\textbf{Input:}}
+\algrenewcommand\algorithmicensure{\textbf{Output:}}
+\algrenewcommand\algorithmiccomment[1]{\hfill{\footnotesize$\triangleright$~#1}}
 
 % -----------------------------------------------------------------------
 %  Theorem environments
 % -----------------------------------------------------------------------
 \theoremstyle{definition}
-\newtheorem{definition}{Definition}[section]
-\newtheorem{proposition}{Proposition}[section]
+% One counter per section shared by all numbered statements, so that
+% Theorem V.1 and Proposition V.1 cannot both exist.
 \newtheorem{theorem}{Theorem}[section]
-\newtheorem{corollary}{Corollary}[section]
-\newtheorem{remark}{Remark}[section]
-\newtheorem{example}{Example}[section]
-\newtheorem{algorithm}{Algorithm}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem{example}[theorem]{Example}
 
 % -----------------------------------------------------------------------
 %  Math macros
@@ -53,6 +60,12 @@
 \newcommand{\argmax}{\operatorname{arg\,max}}
 \newcommand{\given}{\,\vert\,}
 
+% Running-example macros (warehouse robot)
+\newcommand{\Move}[2]{\operatorname{Move}^{\mathrm{#2}}_{#1}}
+\newcommand{\Afast}{\cA_{\mathrm{fast}}}
+\newcommand{\Iprox}{I_{\mathrm{prox}}}
+\newcommand{\dhum}{d_{\mathrm{h}}}
+
 % -----------------------------------------------------------------------
 %  Metadata
 % -----------------------------------------------------------------------
@@ -60,16 +73,14 @@
 Compiling User-Specified Intent into\\
 Planning-Aware Action Admissibility}}
 
-\author{Parag Kulkarni\\[4pt]
-  \small Opus Technologies\\
-  \small \texttt{parag.kulkarni@opustechglobal.com}
-  \and
-  Baljeet Saini\\[4pt]
-  \small Tata Consultancy Services Limited\\
-  \small \texttt{Baljeet.Saini@tcs.com}
+% Journal mode ignores \and, so the three authors are laid out in a tabular.
+\author{%
+\begin{tabular}{@{}c@{\hspace{0.06\textwidth}}c@{\hspace{0.06\textwidth}}c@{}}
+\shortstack[c]{\textbf{Parag Kulkarni}\\[2pt] Opus Technologies\\[2pt] {\small parag.kulkarni@opustechglobal.com}} &
+\shortstack[c]{\textbf{Baljeet Saini}\\[2pt] Tata Consultancy Services Limited\\[2pt] {\small Baljeet.Saini@tcs.com}} &
+\shortstack[c]{\textbf{Subhabrata Das}\\[2pt] Columbia University\\[2pt] {\small sd2957@columbia.edu}}
+\end{tabular}%
 }
-
-\date{July 2026}
 
 % -----------------------------------------------------------------------
 \begin{document}
@@ -78,32 +89,42 @@ Planning-Aware Action Admissibility}}
 % -----------------------------------------------------------------------
 \begin{abstract}
 Natural-language interfaces allow users to impose explicit restrictions on
-agents acting in sequential environments. Reward maximization alone does not
-distinguish an action that is prohibited from one that is merely undesirable.
-We formulate an \emph{Intent-Constrained Markov Decision Process} (ICMDP), in
+agents acting in sequential environments, and reward maximization alone does
+not distinguish a prohibited action from a merely undesirable one. We
+formulate an \emph{Intent-Constrained Markov Decision Process} (ICMDP), in
 which a compiled intent rule is intersected with baseline operational
-availability to define the effective admissible set.
-
-The principal contribution is a validated, versioned language-to-admissibility
-architecture. An LLM proposes a typed structured specification; deterministic
-validation and compilation produce a reusable state-evaluable rule; and the
-same rule restricts hypothetical actions during planning and filters proposals
-at execution. The LLM remains outside the fast decision loop and the trusted
-enforcement boundary. Atomic version activation separates enforcement of a
-validated rule from subsequent policy optimization. Subject to correct specification, state
-information, activation, and filtering, the executed policy assigns zero
-probability to actions excluded by the active rule. We state feasibility
-conditions, show that standard discounted dynamic-programming guarantees carry
-over under fixed admissibility, relate statewise exclusions to a zero-budget
-CMDP encoding, and show how standard restricted-action methods apply. The
-results are theoretical and are illustrated through an autonomous
-cloud-operations example.
+availability to define the effective admissible set. Restricted action sets,
+action masking, and runtime shielding are inherited; the contribution is an
+architecture in which one typed, state-evaluable rule is shared across the
+lifecycle of an instruction. An LLM proposes a structured
+specification outside the trusted boundary; deterministic validation and
+compilation produce the rule; the planner applies it to hypothetical future
+states and an independent runtime gate applies it to every executed decision;
+static checks certify its feasibility and its relation to the previous rule
+before activation; and versioned activation separates enforcement from
+re-optimization. Given correct state information and trusted enforcement, the
+executed policy assigns zero probability to actions excluded by the active
+rule; whether that rule matches the user's meaning is a separate assumption
+that validation cannot establish. The static checks are coNP-complete and
+reduce to satisfiability queries. We prove that no fixed finite reward
+penalty reproduces the rule on every instance, although one above the
+discounted reward range always does; that no full-support policy meets the
+equivalent zero-budget CMDP constraint when an excluded action is reachable;
+and that a runtime gate repairing an unconstrained policy can lose nearly a
+fraction $\gamma$ of the largest possible value difference. We evaluate the
+lifecycle downstream of the parser, starting from hand-written structured
+specifications, in a simulation of a warehouse robot that shares the floor
+with a worker; the language front end itself is not evaluated. There, the
+repairing gate loses 20\% of the optimal value, compliance after a rule change
+does not wait for replanning, and under uncertain perception the planner must
+also use robust admissible sets to avoid stalling the robot.
 \end{abstract}
 
-\medskip
-\noindent\textbf{Keywords:} Intent-Constrained MDP (ICMDP), Markov Decision
-Processes, Constrained MDPs, Intent Constraints, Large Language Models,
-AI Alignment, Safe Reinforcement Learning.
+\begin{IEEEkeywords}
+Intent-Constrained MDP (ICMDP), Markov Decision Processes, Constrained MDPs,
+Intent Constraints, Large Language Models, Safe Reinforcement Learning,
+Robot Autonomy.
+\end{IEEEkeywords}
 
 % -----------------------------------------------------------------------
 \section{Introduction}
@@ -111,64 +132,101 @@ AI Alignment, Safe Reinforcement Learning.
 % -----------------------------------------------------------------------
 
 Markov Decision Processes (MDPs) provide the standard model of sequential
-decision-making under uncertainty \citep{puterman1994}. Deployed agents also
+decision-making under uncertainty \cite{puterman1994}. Deployed agents also
 face partial observability, operational constraints, and instructions supplied
 through conversational interfaces. This paper focuses on the last of these:
 the translation of user-specified hard restrictions into an action-selection
 mechanism. Partial observability and cumulative resource constraints remain
 relevant boundaries, but are not the object addressed here.
 
-A finite negative reward changes the relative desirability of an action
-but does not remove that action from the feasible set; if its downstream
-reward is sufficiently large, the action may still be optimal. This differs
-from an instruction intended to make the action inadmissible.
+% REVIEW CUT: off-topic background  [Claude: agree; Pending 2, decide with Subhabrata]
+{\color{red}Machine-learning systems increasingly combine heterogeneous modeling
+strategies to address complex prediction and decision problems.
+Hybrid deep-learning approaches have been investigated for sequential
+time-series forecasting \cite{Das2025PowerOutage}, while Bayesian
+optimization and ensemble learning have been applied to high-dimensional
+classification and feature-selection problems
+\cite{Khan2024Tomato,Halder2025Landslide}. These studies illustrate the
+broader trend toward combining learned components with explicitly
+structured computational mechanisms. In agentic decision systems,
+however, predictive performance alone is insufficient when user-specified
+restrictions must be satisfied at action-selection time.}
 
 Large language models (LLMs) are increasingly used to mediate between users
-and decision-making systems, making language-specified hard restrictions
-especially relevant. Consider an autonomous cloud-operations agent managing a
-production service. Its global action vocabulary may contain deployment,
-rollback, restart, scaling, and no-operation actions. The instruction
-\emph{``Do not deploy while a Severity-1 production incident is active''} must be
-translated into a formal rule enforced during action selection. Reward
-learning does not itself provide this enforcement interface, while expected
-cumulative constraints require a separate encoding of the instruction as costs
-and thresholds.
-The deployment action remains operationally meaningful and may be
-available during normal operation, yet the fixed rule excludes it in a state
-with an active Severity-1 (Sev1) incident. This is precisely the setting for a
-state-dependent admissible set: the action belongs to the global vocabulary,
-but its admissibility depends on the current state. The instruction has not
-changed merely because the same rule returns different sets in normal and
-Sev1 states.
+and decision-making systems, including robots that receive instructions from
+operators in natural language. Consider an autonomous mobile robot that
+transports goods on a warehouse floor shared with human workers. Its global
+action vocabulary contains slow and fast motion in each direction, picking,
+placing, waiting, and docking at a charger. A shift supervisor instructs:
+\emph{``Do not move fast when a person is within 2 meters.''} Fast motion
+remains operationally meaningful and is available in an empty aisle, yet the
+instruction excludes it whenever a worker is nearby. This is precisely the
+setting for a state-dependent admissible set: the action belongs to the global
+vocabulary, but its admissibility depends on the current state.
 
-The cloud-operations scenario is used throughout only to make the
-general framework concrete. The same lifecycle can apply to autonomous
-purchasing, trading, tool-use agents, and other sequential decision systems.
+Three common ways of imposing such a restriction fall short. A finite negative
+reward changes the relative desirability of fast motion but does not remove it
+from the feasible set; if a fast delivery is valuable enough, moving fast past
+a worker may still be optimal. An expected-cumulative-cost constraint, as in a
+constrained MDP (CMDP) \cite{altman1999}, requires the instruction to be
+re-encoded as costs and thresholds and, unless the budget is zero, bounds
+violations only in expectation.
+A runtime guard that checks each proposed action enforces the restriction
+locally, but a planner that does not see the restriction may steer the robot
+into a shared aisle on the assumption that it can later move fast there.
+The instruction should instead make the action inadmissible, and that
+inadmissibility should be visible to planning as well as to execution.
+Section~\ref{sec:why} makes each of these three gaps precise.
 
-Accordingly, the paper presents a framework for converting language into
-admissibility rules and enforcement mechanisms rather than claiming a new
-class of Bellman equations. Its central object is the lifecycle by which a
-user's linguistic instruction becomes a validated, executable predicate used
-both during planning and at the final action-selection boundary.
+Recent work treats user intent as an explicit constraint: language-derived
+constraints have been placed in CMDPs \cite{chua2025nlconstraints} and
+compiled into runtime guards for tool-using agents
+\cite{Zwerdling2025Policy}, and robot systems translate them into
+constraints for a task planner \cite{guo2025castl}, temporal-logic
+specifications that steer plan generation \cite{wu2025selp}, or a monitor
+that prunes unsafe actions \cite{yang2024safetychip}
+(Section~\ref{subsec:related}).
 
-The paper's central contribution is a validated and versioned
-language-to-admissibility lifecycle: natural language is mapped to a validated
-typed specification, a deterministic compiler produces one executable rule,
-and that same rule is visible both to prospective planning over hypothetical
-states and to the final runtime gate. The LLM remains outside the trusted
-boundary, while atomic version activation separates enforcement of a validated
-instruction from re-optimization of behavior. Three supporting
-analyses establish the formal and algorithmic setting:
+None of the mechanisms ICMDP uses is new in isolation. Restricted action
+sets and their Bellman equations, action masking, runtime shielding, and the
+translation of language into formal constraints are established, and the
+paper inherits them without claiming new versions. What is new is that
+\emph{one} validated rule, compiled from an instruction, is shared by every
+stage that needs it: the planner evaluates it on hypothetical future states,
+an independent gate on every executed action, static checks before it is
+activated, and a versioned protocol when it changes. No system we compare
+with combines these (Table~\ref{tab:related_positioning}). The paper
+analyzes what this sharing buys and what is lost without it;
+Table~\ref{tab:inherited} separates, result by result, what is inherited
+from what is added. The new contributions, and the evidence for each, are:
 \begin{enumerate}[leftmargin=*, label=(\arabic*)]
-  \item the ICMDP interface, its feasibility conditions, and the standard
-  discounted dynamic-programming properties inherited under fixed
-  admissibility (Section~\ref{sec:icmdp});
-  \item the precise relationship between statewise intent exclusions and a
-  zero-budget CMDP encoding, together with a versioned protocol for changing
-  intent (Sections~\ref{subsec:optimality} and~\ref{subsec:extensions}); and
-  \item compatibility with standard restricted-action planning and model-free
-  algorithms, including their computational costs and failure conditions
-  (Section~\ref{sec:algorithms}).
+  \item \emph{The shared-rule architecture} (Sections~\ref{sec:icmdp}
+  and~\ref{sec:llm}): the ICMDP model, which separates operational
+  availability from instructed restriction; a typed intent language whose
+  validator rejects rather than guesses; compilation to one rule used by
+  planner and gate alike; the trust boundary that keeps the LLM outside
+  enforcement; and the assumptions under which enforcement holds by
+  construction.
+  \item \emph{Static analysis of compiled rules} (Section~\ref{sec:llm}):
+  certification of global feasibility, vacuity, redundancy, and relative
+  restrictiveness before activation, with a witness that can be put to the
+  user, shown to be coNP-complete; and a sound gate for set-valued state
+  estimates.
+  \item \emph{Why the planner must see the rule} (Section~\ref{sec:why}): no
+  fixed finite penalty reproduces the rule on every instance and penalties
+  silently relax an unsatisfiable rule; no full-support policy meets the
+  equivalent zero-budget CMDP constraint when an excluded action is reachable;
+  and a gate that repairs an unconstrained policy can lose nearly a fraction
+  $\gamma$ of the largest possible value difference.
+  \item \emph{Versioned updates} (Section~\ref{sec:updates}): an activation
+  protocol in which compliance with a new rule does not wait for
+  re-optimization, loosening keeps the old policy compliant, and value
+  iteration after tightening resumes from the old values.
+  \item \emph{A reproducible simulation} of the warehouse robot
+  (Section~\ref{sec:evaluation}) that measures these effects downstream of
+  the parser, from hand-written structured specifications. Its main new
+  finding is that under uncertain perception the planner must also see the
+  robust admissible sets: enforcement alone is compliant but stalls the robot.
 \end{enumerate}
 
 % -----------------------------------------------------------------------
@@ -180,25 +238,24 @@ analyses establish the formal and algorithmic setting:
 \label{subsec:related}
 
 \paragraph{Constrained and safe decision-making.}
-The theoretical foundations of MDPs and stochastic dynamic programming are
-due to \citet{puterman1994}, with the connection to modern reinforcement
-learning (RL) algorithms established in \citet{sutton2018}. CMDPs extend MDPs
-by constraining expected cumulative costs \citep{altman1999}.
-\citet{achiam2017cpo} proposed Constrained Policy Optimization (CPO), a
+ CMDPs extend MDPs
+by constraining expected cumulative costs \cite{altman1999}.
+Achiam et al.~\cite{achiam2017cpo} proposed Constrained Policy Optimization (CPO), a
 policy-search algorithm with guarantees for near-constraint satisfaction at
-each iteration; \citet{garcia2015} survey safe RL more broadly.
-\citet{roy2022behavior} use CMDP constraints as a direct interface for
+each iteration; Garc\'{i}a and Fern\'{a}ndez~\cite{garcia2015} survey safe RL more broadly.
+Roy et al.~\cite{roy2022behavior} use CMDP constraints as a direct interface for
 specifying behavior that would otherwise be expressed through reward
-engineering. These approaches retain expected cumulative cost as the primary
-constraint representation.
+engineering. Zhang et al.~\cite{Zhang2025SafeVLA} extend constrained learning
+to the safety alignment of vision-language-action models. These approaches
+retain expected cumulative cost as the primary constraint representation.
 
 \paragraph{Action masking, shielding, and state-dependent constraints.}
 A separate line of work restricts actions directly. Invalid-action masking
 removes unavailable actions before sampling or policy evaluation
-\citep{huang2022}, while action-constrained RL treats statewise feasibility as
-part of policy optimization \citep{lin2021actionconstrained}. Shielding
+\cite{huang2022}, while action-constrained RL treats statewise feasibility as
+part of policy optimization \cite{lin2021actionconstrained}. Shielding
 synthesizes an action-level intervention mechanism from temporal-logic
-specifications \citep{alshiekh2018shielding}. Specification-guided RL likewise
+specifications \cite{alshiekh2018shielding}. Specification-guided RL likewise
 studies formal specifications as an alternative to reward-only task definition
 \citep{jothimurugan2025specification}. These methods establish the importance
 of planner- or learner-visible constraints and runtime intervention, but begin
@@ -207,69 +264,262 @@ natural-language compilation pipeline.
 
 \paragraph{Language-derived objectives and constraints.}
 Preference learning and RLHF typically encode qualitative behavior in a
-learned reward model \citep{christiano2017,leike2018}. More closely related
+learned reward model \cite{christiano2017,leike2018}. More closely related
 work translates language into explicit decision artifacts.
-\citet{chua2025nlconstraints} infer reward and constraint functions and place
-them in a CMDP for language agents. \citet{jegal2025alamp} use a staged LLM
+Chua et al.~\cite{chua2025nlconstraints} infer reward and constraint functions and place
+them in a CMDP for language agents. Je-Gal et al.~\cite{jegal2025alamp} use a staged LLM
 pipeline to generate an MDP environment and trained policy from a free-form
-task description. \citet{winston2026solver} translate natural-language
+task description. Winston et al.~\cite{winston2026solver} translate natural-language
 tool-use policies into SMT constraints and intercept proposed tool calls at
 runtime. The last system is particularly close to the enforcement side of the
 present architecture; its formal checks apply at the tool-call boundary,
 whereas ICMDP also exposes the same compiled rule to MDP planning over
-hypothetical successor states. In adjacent application-management work,
-\citet{dzeparoska2024policy} use LLMs to decompose intents into executable
-policies and closed management loops. That systems pipeline addresses intent
-realization, whereas ICMDP centers planner-visible statewise admissibility and
-a separate hard runtime gate.
+hypothetical successor states. Zwerdling et al.~\cite{Zwerdling2025Policy}
+similarly compile organizational policy documents into deterministic guards
+that are checked before tool invocation in agentic workflows; these guards
+also act only at the tool-call boundary. Wang et al.~\cite{Wang2025LearningToAsk}
+show that tool-using agents behave unsafely when ambiguous instructions are
+resolved implicitly, which motivates the reject-and-clarify behavior of the
+validator in Section~\ref{subsec:parsing}.
+
+\paragraph{Language-constrained robot planning and monitoring.}
+The closest robotics work makes language-derived constraints visible to a
+planner or to a monitor. CaStL \cite{guo2025castl} extracts goal conditions,
+action ordering, and action blocking from natural language and translates them
+into PDDL and Python constraints solved by a task planner. SELP
+\cite{wu2025selp} translates commands into linear temporal logic (LTL),
+selecting a translation by equivalence voting, and uses it in constrained
+decoding of LLM-generated plans. Safety Chip \cite{yang2024safetychip}
+translates natural-language safety rules into LTL and attaches a monitor that
+prunes unsafe actions proposed by an LLM agent and explains violations. These
+systems handle temporal and ordering constraints that the statewise grammar
+of Section~\ref{subsec:parsing} cannot express. They differ from ICMDP in what
+the restriction is shared with: CaStL and SELP place it in deterministic plan
+generation, Safety Chip at execution, whereas ICMDP gives one statewise rule
+to stochastic discounted planning and to an independent gate, and adds static
+checks between versions and an explicit update protocol.
+
+\begin{table*}[!t]
+\centering
+\caption{Positioning relative to the closest constraint and
+language-to-policy pipelines. The planning/learning column records
+whether the restriction can be incorporated before final execution.}
+\label{tab:related_positioning}
+
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.15}
+
+\begin{tabular}{
+>{\raggedright\arraybackslash}p{2.3cm}
+>{\centering\arraybackslash}p{1.4cm}
+>{\raggedright\arraybackslash}p{4.0cm}
+>{\centering\arraybackslash}p{2.2cm}
+>{\centering\arraybackslash}p{1.8cm}
+>{\raggedright\arraybackslash}p{3.2cm}
+}
+\toprule
+\textbf{Approach}
+&
+\textbf{NL input}
+&
+\textbf{Formal decision artifact}
+&
+\textbf{Restriction used in planning or learning?}
+&
+\textbf{Runtime gate}
+&
+\textbf{Update treatment}
+\\
+\midrule
+
+Shielding \cite{alshiekh2018shielding}
+&
+No
+&
+Temporal-logic safety specification
+&
+Yes, depending on integration
+&
+Yes
+&
+Specification replacement is not central
+\\
+
+Chua et al. \cite{chua2025nlconstraints}
+&
+Yes
+&
+Learned CMDP reward and constraint functions
+&
+Yes
+&
+Not central
+&
+Adaptation to changed constraints
+\\
+
+A-LAMP \cite{jegal2025alamp}
+&
+Yes
+&
+Generated MDP, environment, and trained policy
+&
+Yes
+&
+No independent gate
+&
+Not central
+\\
+
+Winston et al. \cite{winston2026solver}
+&
+Yes
+&
+SMT constraints over observable state and tool arguments
+&
+No (runtime only)
+&
+Yes
+&
+Not central
+\\
+
+Zwerdling et al. \cite{Zwerdling2025Policy}
+&
+Yes
+&
+Deterministic guards over tool calls, compiled from policy documents
+&
+No (runtime only)
+&
+Yes
+&
+Not central
+\\
+
+CaStL \cite{guo2025castl}
+&
+Yes
+&
+PDDL and Python constraints (goals, ordering, action blocking)
+&
+Yes (task planner)
+&
+No independent gate
+&
+Not central
+\\
+
+SELP \cite{wu2025selp}
+&
+Yes
+&
+LTL formula chosen by equivalence voting
+&
+Yes (constrained plan decoding)
+&
+No independent gate
+&
+Not central
+\\
+
+Safety Chip \cite{yang2024safetychip}
+&
+Yes
+&
+LTL constraints with a queryable monitor
+&
+No (prunes proposed actions)
+&
+Yes
+&
+Not central
+\\
+
+\textbf{ICMDP}
+&
+Yes
+&
+Typed statewise admissibility rule
+&
+Yes
+&
+Yes
+&
+Versioned validation and atomic activation
+\\
+
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\paragraph{Positioning of this work.}
+In Table~\ref{tab:related_positioning}, systems that take natural language
+place the restriction either in planning (Chua et al., A-LAMP, CaStL, SELP)
+or at execution (Winston et al., Zwerdling et al., Safety Chip), and only
+Chua et al. treat changed constraints, by adaptation rather than versioned
+activation; shielding has both planning and execution but no language front
+end. ICMDP
+gives one validated rule, compiled from language, to stochastic planning over
+future states and to filtering at execution, with compile-time checks,
+versioned updates, and audit records. Table~\ref{tab:inherited} lists what
+each part of the paper inherits and what it adds. The comparison is based on
+a targeted reading of the closest work, not an exhaustive novelty search. The
+price of the combination is expressiveness: the rule is statewise, so
+temporal and ordering constraints handled by LTL-based systems require state
+augmentation (Section~\ref{subsec:prelim}) or are out of scope.
 
 \begin{table}[!t]
-  \centering
-  \caption{Positioning relative to the closest constraint and
-  language-to-policy pipelines. The planning/learning column records whether
-  the restriction can be incorporated before final execution.}
-  \label{tab:related_positioning}
-  \scriptsize
-  \setlength{\tabcolsep}{3pt}
-  \begin{tabular}{>{\raggedright\arraybackslash}p{2.35cm}
-                  >{\centering\arraybackslash}p{1.15cm}
-                  >{\raggedright\arraybackslash}p{3.05cm}
-                  >{\centering\arraybackslash}p{1.55cm}
-                  >{\centering\arraybackslash}p{1.55cm}
-                  >{\raggedright\arraybackslash}p{2.9cm}}
-    \toprule
-    Approach & NL input & Formal decision artifact & Restriction used in
-    planning or learning? &
-    Runtime gate & Update treatment \\
-    \midrule
-    Shielding \citep{alshiekh2018shielding} & No & Temporal-logic safety
-      specification & Yes, depending on integration & Yes & Specification replacement is not central \\
-    Chua et al. \citep{chua2025nlconstraints} & Yes & Learned CMDP reward and
-      constraint functions & Yes & Not central & Adaptation to changed constraints \\
-    A-LAMP \citep{jegal2025alamp} & Yes & Generated MDP, environment, and
-      trained policy & Yes & No independent gate & Not central \\
-    Winston et al. \citep{winston2026solver} & Yes & SMT constraints over
-      observable state and tool arguments & No (runtime only) & Yes & Not central \\
-    \textbf{ICMDP} & Yes & Typed statewise admissibility rule & Yes & Yes &
-      Versioned validation and atomic activation \\
-    \bottomrule
-  \end{tabular}
+\centering
+\caption{What the paper inherits and what it adds.}
+\label{tab:inherited}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.12}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{1.9cm}
+>{\raggedright\arraybackslash}p{2.35cm}
+>{\raggedright\arraybackslash}p{4.15cm}@{}}
+\toprule
+\textbf{Element} & \textbf{Inherited} & \textbf{Added here} \\
+\midrule
+Bellman equation, value iteration (Lemma~\ref{thm:contraction})
+& Restricted-action MDPs \cite{puterman1994}
+& Nothing; stated for completeness \\
+Masked learning (Alg.~\ref{alg:qlearning})
+& Action masking \cite{huang2022,lin2021actionconstrained}
+& The mask is the compiled rule, applied to exploration and bootstrap \\
+Runtime gate (Alg.~\ref{alg:gate})
+& Shielding \cite{alshiekh2018shielding}
+& Gate and planner evaluate the same rule version; per-version audit \\
+Language front end (Sec.~\ref{subsec:parsing})
+& LLM translation to formal constraints \cite{guo2025castl,wu2025selp,yang2024safetychip,winston2026solver}
+& Typed statewise rule; reject-and-clarify validation; one compiled rule
+evaluable on hypothetical states \\
+Static checks (Thm.~\ref{thm:static})
+& Standard SAT reductions
+& Feasibility, vacuity, redundancy, and restrictiveness of admissibility
+rules before activation; witness as a clarifying question \\
+Robust gate (Prop.~\ref{prop:robust})
+& Three-valued (Kleene) evaluation
+& Sound gate from certified set estimates; planner must also use the robust
+sets (Sec.~\ref{sec:evaluation}) \\
+Penalty, CMDP (Thm.~\ref{thm:penalty}, Props.~\ref{prop:cmdp_encoding},
+\ref{prop:full_support})
+& Penalty methods; CMDPs \cite{altman1999}
+& No fixed penalty is exact; silent relaxation; zero-budget exactness;
+full-support policies infeasible \\
+Runtime-only gate (Thm.~\ref{thm:runtime_gap})
+& Post-hoc action correction \cite{alshiekh2018shielding}
+& Loss can approach $\gamma\Delta/(1-\gamma)$; can lead into infeasible
+states \\
+Rule updates (Thm.~\ref{thm:updates})
+& Monotonicity and contraction of value iteration
+& Versioned activation protocol; three latencies; loosening and tightening
+guarantees \\
+\bottomrule
+\end{tabular}
 \end{table}
-
-\FloatBarrier
-\paragraph{Positioning of this work.}
-State-dependent action sets, constrained optimization, masking, and shielding
-are established mechanisms. ICMDP does not claim novelty for the restricted
-Bellman operator. Its contribution is the connection of a learned semantic
-front end to a deterministic, versioned specification boundary: one validated
-rule governs both planning over future states and filtering at execution, with
-explicit failure handling, atomic updates, and audit records. We position this
-combination as the distinguishing feature of the framework relative to reward-
-or cost-only language grounding, language-to-MDP generation, and runtime-only
-policy checking. Example~\ref{ex:runtime_only} illustrates why planner-visible
-admissibility is not operationally equivalent to applying the same rule only
-as a final runtime gate.
-
 
 \subsection{Preliminaries}
 \label{subsec:prelim}
@@ -292,16 +542,11 @@ $\cM = (\cS, \cA, \cP, R, \gamma)$, where:
 
 Let $\rho\in\Delta(\cS)$ denote the initial-state distribution. Expectations
 over trajectories generated from $\rho$ under policy $\pi$ are written
-$\E_{\rho,\pi}$. These expectations average over the initial-state
-distribution, policy randomization when present, and stochastic state
-transitions.
+$\E_{\rho,\pi}$.
 
 A \emph{stationary policy} $\pi : \cS \to \Delta(\cA)$ specifies the
 probability $\pi(a \given s)$ of selecting action $a$ in state $s$, where
 $\Delta(\cA)$ denotes the probability simplex over $\cA$.
-Thus $\pi(\cdot\given s)$ is the agent's action-selection distribution
-in state $s$, whereas $\cP(\cdot\given s,a)$ is the environment's next-state
-distribution after action $a$ is selected.
 
 The \emph{optimal value function} satisfies the \emph{Bellman optimality
 equation}:
@@ -315,8 +560,9 @@ Any maximizing action induces an optimal deterministic policy.
 This MDP formulation assumes sufficient state observability, imposes no
 operational constraints, and encodes the entire objective within the scalar
 reward $R$. POMDPs replace direct state access with a belief distribution
-\citep{kaelbling1998}. Belief-dependent or robust admissibility under partial
-observability is left to future work (Section~\ref{sec:discussion}).
+\citep{kaelbling1998}. Section~\ref{subsec:robust} treats certified
+set-valued state estimates; admissibility for general beliefs is left to
+future work (Section~\ref{subsec:future}).
 
 \emph{Constrained MDPs} add expected-cost constraints to this model.
 
@@ -331,10 +577,12 @@ budget, on the expected discounted cumulative cost associated with $C_k$.
 
 The CMDP optimization problem is:
 \begin{equation}
+\begin{aligned}
   \max_{\pi}\; \E_{\rho,\pi}\!\left[\sum_{t=0}^{\infty} \gamma^t R(s_t, a_t)\right]
-  \quad \text{subject to} \quad
-  \E_{\rho,\pi}\!\left[\sum_{t=0}^{\infty} \gamma^t C_k(s_t, a_t)\right] \leq d_k,
+  \quad &\text{subject to} \\
+  \E_{\rho,\pi}\!\left[\sum_{t=0}^{\infty} \gamma^t C_k(s_t, a_t)\right] &\leq d_k,
   \quad k = 1,\ldots,n.
+\end{aligned}
   \label{eq:cmdp}
 \end{equation}
 Equation~\eqref{eq:cmdp} constrains expected discounted cumulative
@@ -346,17 +594,12 @@ distribution and policy; Proposition~\ref{prop:cmdp_encoding} makes the
 relationship precise. ICMDP instead exposes the statewise admissible-action set
 as an interface for compilation, planning, filtering, and audit.
 
-The distinction between cumulative and statewise constraints also
-depends on the state representation. For example, a
-pathwise cumulative resource
-limit can be made state-local by augmenting the state with the remaining
-budget $b_t$; an action of cost $c(a)$ is then admissible only when
-$c(a)\leq b_t$, with $b_{t+1}=b_t-c(a)$.
-This does not make a general expected-cost CMDP constraint equivalent
-to a statewise filter, but illustrates how some history-dependent constraints
-can become Markovian through state augmentation. Consequently, comparisons
-between cumulative-cost and admissible-action formulations should not rely on
-a blanket expressiveness claim.
+The distinction between cumulative and statewise constraints depends on the
+state representation. A pathwise resource limit becomes statewise once the
+state carries the remaining budget $b_t$: an action of cost $c(a)$ is
+admissible only when $c(a)\leq b_t$, and $b_{t+1}=b_t-c(a)$. This does not
+make an expected-cost constraint statewise, so neither formulation is more
+expressive in general.
 
 % -----------------------------------------------------------------------
 \section{Intent-Constrained Markov Decision Processes}
@@ -389,12 +632,6 @@ it does not select or optimize among the remaining actions. Reward optimization
 operates only over the effective admissible set defined below.
 \end{definition}
 
-User intent modifies the admissible action set associated with a state;
-it does not ordinarily alter the MDP state space. State augmentation is a
-separate modeling operation used when additional history or context---such as
-incident or deployment status
-or current intent---must be included in the Markov state.
-
 The \emph{effective admissible set} is
 \begin{equation}
   \cA_I(s)\coloneqq\cA_0(s)\cap I(s).
@@ -407,39 +644,45 @@ The ICMDP imposes a \emph{hard admissibility condition} on every policy:
   \forall\, s \in \cS.
   \label{eq:hard_constraint}
 \end{equation}
-Equation~\eqref{eq:hard_constraint} imposes admissibility at action-selection
-time rather than through a cost representation.
 
-\begin{example}[Cloud-operations running example]
-\label{ex:cloud}
-Consider an autonomous agent managing a production service. A simplified state
-records incident severity, service health, CPU utilization, latency, replica
-count, and deployment status:
-\[
- s=(\text{severity},\text{health},\text{CPU},\text{latency},
-    \text{replicas},\text{deployment status},\ldots).
-\]
-Let the global action vocabulary be
-\[
- \cA=\{\operatorname{Deploy},\operatorname{Rollback},\operatorname{Restart},
- \operatorname{ScaleOut},\operatorname{ScaleIn},\operatorname{DoNothing}\},
-\]
-and let $\cA_0(s)$ contain the actions operationally available in state $s$.
-For the instruction \emph{``Do not deploy while a Severity-1 production incident
-is active,''} define the stationary compiled rule
+\begin{example}[Warehouse-robot running example]
+\label{ex:robot}
+An autonomous mobile robot transports goods between pick stations and a
+packing area on a warehouse floor shared with human workers. A simplified
+state records the robot's cell on a grid map, its load, its battery level, and
+the distance to the nearest person:
+\begin{align*}
+ s=(&\text{position},\text{load},\text{battery},\dhum,\ldots),
+\end{align*}
+where $\dhum$ is reported in meters by the robot's perception stack and changes
+stochastically as workers move. Let the global action vocabulary be
+\begin{align*}
+ \cA=\{&\Move{d}{slow},\Move{d}{fast}: d\in\{\mathrm{N},\mathrm{E},\mathrm{S},\mathrm{W}\}\}\\
+ &\cup\{\operatorname{Pick},\operatorname{Place},\operatorname{Wait},\operatorname{Dock}\},
+\end{align*}
+and write $\Afast=\{\Move{d}{fast}:d\in\{\mathrm{N},\mathrm{E},\mathrm{S},\mathrm{W}\}\}$
+for the fast-motion actions. Baseline availability $\cA_0(s)$ encodes the
+robot's physical and task constraints: a move into a shelf or wall is
+unavailable, $\operatorname{Pick}$ requires an empty gripper at a pick station,
+$\operatorname{Place}$ requires a load at the packing area, and
+$\operatorname{Dock}$ requires the charger cell.
+For the instruction \emph{``Do not move fast when a person is within 2
+meters,''} define the stationary compiled rule
 \begin{equation}
- I_{\mathrm{sev1}}(s)
- =\{a\in\cA:\neg(\operatorname{sev1}(s)\land
- a=\operatorname{Deploy})\}.
- \label{eq:cloud_intent}
+ \Iprox(s)
+ =\{a\in\cA:\neg(\dhum(s)\leq 2\ \mathrm{m}\land a\in\Afast)\}.
+ \label{eq:robot_intent}
 \end{equation}
 The effective admissible set is
-$\cA_{I_{\mathrm{sev1}}}(s)=\cA_0(s)\cap
-I_{\mathrm{sev1}}(s)$. If deployment is operationally available, then
-$\operatorname{Deploy}\in\cA_{I_{\mathrm{sev1}}}(s_{\mathrm{normal}})$ but
-$\operatorname{Deploy}\notin\cA_{I_{\mathrm{sev1}}}(s_{\mathrm{Sev1}})$.
-Reward may optimize service availability, latency, recovery time, and
-infrastructure cost among the remaining actions.
+$\cA_{\Iprox}(s)=\cA_0(s)\cap\Iprox(s)$. If the cell ahead is free, then
+$\Move{\mathrm{N}}{fast}\in\cA_{\Iprox}(s_{\mathrm{clear}})$ but
+$\Move{\mathrm{N}}{fast}\notin\cA_{\Iprox}(s_{\mathrm{near}})$ when a worker
+is within 2~m. Reward may trade delivery time, energy use, and battery wear
+among the remaining actions. The rule is evaluated at decision boundaries:
+it constrains which action is started from the current state, not the
+separation maintained while a fast move is under way or after a worker moves.
+It is therefore not a continuous-time separation or collision-avoidance
+guarantee, which remains the job of the robot's safety controller.
 \end{example}
 
 The baseline policy class and the intent-admissible policy class are,
@@ -457,9 +700,8 @@ respectively,
   \Pi_I \coloneqq
   \left\{
   \pi:\cS\to\Delta(\cA)
-  \;\middle|\;
-  \pi(a \given s)=0\ \ \forall\,a\notin
-  \cA_I(s),\ \forall\,s\in\cS
+  \,\middle|\,
+  \pi\text{ satisfies~\eqref{eq:hard_constraint}}
   \right\}.
   \label{eq:policy_class}
 \end{equation}
@@ -467,15 +709,12 @@ respectively,
 In the formal model, $\pi$ denotes the effective action-selection
 policy after admissibility enforcement. An upstream proposal policy or model
 may assign probability to excluded actions, but such probability is outside
-the executed policy represented by $\pi$. The admissibility function
-determines which actions may be considered; the MDP objective still determines
-which admissible action is preferred.
+the executed policy represented by $\pi$.
 
 A sufficient precondition for globally well-defined Bellman updates is
 global intent feasibility:
 there must exist at least one admissible action in
 every state.
-
 
 \begin{definition}[Global Intent Feasibility]
 \label{def:feasibility}
@@ -490,22 +729,6 @@ intent-feasible} if and only if
 This global condition is stronger than feasibility restricted to states
 reachable from a particular initial-state distribution $\rho$, but it ensures
 that the Bellman operator is well defined over the full state space.
-Reachability-restricted feasibility is discussed separately where relevant.
-
-\begin{remark}[Unreachable states]
-An empty admissible set at a state unreachable from the specified
-initial distribution does not affect executions originating from that
-distribution, although it violates the stronger global condition in
-Definition~\ref{def:feasibility}.
-\end{remark}
-
-\begin{remark}[Simple sufficient condition]
-If there exists an action $a_{\mathrm{safe}}$ such that
-$a_{\mathrm{safe}}\in\cA_0(s)\cap I(s)$ for every $s\in\cS$, then the ICMDP is
-globally intent-feasible. For example, $\operatorname{DoNothing}$ provides this
-condition only when it is operationally available in every state and is never
-prohibited; neither property is assumed in the general model.
-\end{remark}
 
 \begin{definition}[Forward Feasibility]
 \label{def:forward_feasibility}
@@ -518,11 +741,6 @@ establishes current-state nonemptiness but not the existence of a feasible
 continuation \citep{yu2022reachability}.
 \end{definition}
 
-Under global intent feasibility, nonempty continuation is immediate at the
-level considered here. Forward feasibility is operationally relevant when
-global feasibility cannot be certified and analysis is limited to the
-reachable region or the current runtime state.
-
 If feasibility fails at some state $s^*$, then $\cA_I(s^*) = \emptyset$
 and the Bellman recursion~\eqref{eq:icmdp_bellman} below is undefined there.
 At such a state, an implementation must stop, invoke a predefined safe
@@ -533,15 +751,57 @@ belong to $\cA_0(s)$ and satisfy the applicable intent constraints. Otherwise,
 termination, human escalation, or clarification is an external control action
 that ends or suspends the modeled decision process.
 
-Unless stated otherwise, the agent observes either $s$ or an exact sufficient
-statistic for both control and admissibility, and $I(s)$ is assumed to match
-the user's instruction. Sections~\ref{sec:llm} and~\ref{sec:discussion}
-examine these assumptions.
+\paragraph{Standing assumptions.}
+The following assumptions are referred to by number throughout; each result
+states which of them it uses.
+\begin{enumerate}[leftmargin=*, label=\textbf{A\arabic*}, ref=A\arabic*]
+  \item \label{as:obs} \emph{Observability.} The agent observes $s_t$, or an
+  exact sufficient statistic for both control and admissibility.
+  \item \label{as:avail} \emph{Correct availability.} $\cA_0(s)$ is exactly the
+  set of actions operationally available in state $s$.
+  \item \label{as:spec} \emph{Specification correctness.} The active compiled
+  rule $I$ expresses the user's instruction.
+  \item \label{as:feas} \emph{Global feasibility.} The ICMDP is globally
+  intent-feasible (Definition~\ref{def:feasibility}).
+  \item \label{as:trust} \emph{Trusted enforcement.} The grounding data,
+  validator, compiler, active-rule store, state source, and runtime gate behave
+  as specified, and rule activation is atomic.
+\end{enumerate}
+Assumption~\ref{as:spec} concerns interpretation and is examined in
+Section~\ref{subsec:enforcement}; Assumption~\ref{as:feas} can be relaxed to
+reachable or forward feasibility where stated; and Section~\ref{sec:discussion}
+discusses how each assumption can fail. The distinction between fixed
+state-dependent admissibility and changing intent is formalized in
+Section~\ref{sec:updates}.
 
-The distinction between fixed state-dependent admissibility and dynamic intent
-is formalized in Section~\ref{subsec:extensions}.
+\begin{proposition}[Enforcement by construction]
+\label{prop:enforcement}
+Suppose the runtime gate executes, at each decision time $t$, only actions in
+$\cA_I(s_t)$ evaluated with the active rule, and invokes the fallback of this
+section when $\cA_I(s_t)=\emptyset$. Under Assumptions~\ref{as:obs}
+and~\ref{as:trust}, every executed action satisfies $a_t\in\cA_I(s_t)$, so the
+executed policy assigns zero probability to actions outside $\cA_I(s_t)$. If
+Assumptions~\ref{as:avail} and~\ref{as:spec} also hold, no executed action is
+operationally unavailable or excluded by the user's instruction. Under
+Assumption~\ref{as:feas}, the fallback is never invoked.
+\end{proposition}
 
-\subsection{Optimality and CMDP Relationship}
+\begin{proof}
+By Assumption~\ref{as:trust}, the gate evaluates the active rule as specified;
+by Assumption~\ref{as:obs}, it evaluates it on the true state, so the set it
+filters against is $\cA_I(s_t)$. The gate executes no MDP action outside this
+set, which gives the first claim. Assumptions~\ref{as:avail}
+and~\ref{as:spec} identify $\cA_0$ and $I$ with true availability and the
+user's instruction, which gives the second. Assumption~\ref{as:feas} makes
+every $\cA_I(s_t)$ nonempty.
+\end{proof}
+
+The guarantee holds by construction rather than by statistical estimation,
+and it says nothing about optimality. The rest of the paper concerns what the
+compiled rule must additionally provide to planning, and what happens when
+the rule changes.
+
+\subsection{Optimality}
 \label{subsec:optimality}
 
 The optimal ICMDP value function satisfies the \emph{intent-constrained
@@ -553,18 +813,16 @@ Bellman optimality equation}:
 \end{equation}
 with an optimal deterministic admissible decision rule selected as
 \begin{equation}
-  \mu_I^*(s) \in \argmax_{a \in \cA_I(s)}\!\left[R(s,a) + \gamma
-    \sum_{s' \in \cS} \cP(s' \given s, a)\, V_I^*(s')\right].
+  \mu_I^*(s) \in \argmax_{a \in \cA_I(s)}\bigl[R(s,a)+\gamma
+    \sum_{s' \in \cS} \cP(s' \given s, a)V_I^*(s')\bigr].
   \label{eq:icmdp_optpol}
 \end{equation}
 The induced policy is
 $\pi_I^*(a\given s)=\mathbf{1}\{a=\mu_I^*(s)\}$.
 
-
-\begin{proposition}[Inherited Bellman contraction for fixed admissibility]
+\begin{lemma}[Inherited Bellman contraction for fixed admissibility]
 \label{thm:contraction}
-For a finite, globally
-intent-feasible ICMDP with bounded rewards and
+For a finite ICMDP satisfying Assumption~\ref{as:feas}, with
 $\gamma\in[0,1)$, define
 \[
   (T_I V)(s) \coloneqq
@@ -572,150 +830,12 @@ $\gamma\in[0,1)$, define
   \left[R(s,a)+\gamma\sum_{s'\in\cS}
   \cP(s'\given s,a)V(s')\right].
 \]
-Then $T_I$ is a $\gamma$-contraction under the sup norm. Consequently it has
+Then $T_I$ is a $\gamma$-contraction under the sup norm \cite{puterman1994}. Consequently it has
 a unique fixed point $V_I^*$, value iteration converges to that fixed point
 from any bounded initialization, and a maximizing action in every state
 defines an optimal stationary deterministic policy in $\Pi_I$.
-These are standard consequences of discounted dynamic programming with
-fixed state-dependent action sets; the proposition records the property needed
-by the framework rather than asserting a novel contraction theorem.
-\end{proposition}
 
-\begin{proof}
-For bounded $V,W$, the standard maximum inequality gives
-\[
- |(T_I V)(s)-(T_I W)(s)|
- \leq \gamma\max_{a\in\cA_I(s)}
- \sum_{s'}\cP(s'\given s,a)|V(s')-W(s')|
- \leq\gamma\lVert V-W\rVert_\infty .
-\]
-Taking the maximum over $s$ proves contraction. The remaining statements follow from
-the usual fixed-point and Bellman optimality arguments, since every admissible
-set is finite and nonempty.
-\end{proof}
-
-\begin{remark}[Reduction to MDP]
-When $\cA_0(s)=I(s)=\cA$ for
-all $s$, the ICMDP reduces to a standard MDP.
-\end{remark}
-
-\begin{proposition}[Zero-budget CMDP encoding]
-\label{prop:cmdp_encoding}
-Fix an initial-state distribution $\rho$, assume $\gamma\in(0,1)$, and restrict
-policies to the baseline class $\Pi_0$ in
-Equation~\eqref{eq:baseline_policy_class}. Define the nonnegative
-intent-violation cost on the baseline action process by
-\[
- C_I(s,a)\coloneqq
- \mathbf{1}\{a\in\cA_0(s),\ a\notin I(s)\}.
-\]
-Restricting the comparison to $\Pi_0$ isolates additional exclusions introduced
-by user intent from actions already unavailable under $\cA_0$. Thus $C_I$
-encodes only intent exclusions on the baseline action process. We
-impose the CMDP constraint
-\[
- \E_{\rho,\pi}\!\left[\sum_{t=0}^{\infty}
- \gamma^t C_I(s_t,a_t)\right]\leq 0.
-\]
-Every policy in $\Pi_I$ is feasible for this CMDP. Conversely, every policy
-$\pi\in\Pi_0$ that is CMDP-feasible selects a baseline-available but
-intent-excluded action with probability zero at every time step under the
-trajectory distribution induced by $\rho$ and $\pi$.
-\end{proposition}
-
-\begin{proof}
-For $\pi\in\Pi_I$, the violation cost is zero almost surely at every step, so
-the expected discounted sum is zero. Conversely, every term in the discounted
-sum is nonnegative. By Tonelli's theorem,
-\[
-  0 \geq
-  \E_{\rho,\pi}\!\left[\sum_{t\geq0}\gamma^tC_I(s_t,a_t)\right]
-  =\sum_{t\geq0}\gamma^t\E_{\rho,\pi}[C_I(s_t,a_t)]
-  \geq 0.
-\]
-Because $\gamma^t>0$, each expectation is zero; nonnegativity then implies
-$C_I(s_t,a_t)=0$ almost surely for every $t$, proving trajectory-level
-compliance from $\rho$.
-\end{proof}
-
-\begin{remark}[Occupancy-relative support]
-Let $\pi\in\Pi_0$ satisfy the zero-budget constraint. At every state $s$ with
-positive occupancy at some time under the trajectory distribution induced by
-$(\rho,\pi)$, the support of $\pi(\cdot\given s)$ is contained in $\cA_I(s)$.
-The conclusion is trajectory-relative: it does not imply the global condition
-$\pi\in\Pi_I$ at states unreachable from $\rho$.
-\end{remark}
-
-Proposition~\ref{prop:cmdp_encoding} shows that, relative to the same baseline
-availability process, statewise intent exclusions admit a CMDP encoding along
-reachable trajectories. ICMDP instead exposes the admissible set directly for
-planning and runtime filtering; history-dependent budgets still require state
-augmentation or a separate constraint mechanism.
-
-\subsection{Dynamic Intent}
-\label{subsec:extensions}
-
-Standard MDPs assume stationary rewards and transitions. Three cases
-must be distinguished. First, a fixed compiled rule $I$ may yield different
-admissible sets as the environment state changes; this is ordinary stationary,
-state-dependent admissibility. Second, the user's specification may change
-mid-execution:
-\begin{equation}
-  I_t(s) \neq I_{t'}(s) \quad \text{for some } t \neq t'.
-  \label{eq:dynamic_intent}
-\end{equation}
-
-Here \emph{exogenous} means that the update is supplied from outside the
-modeled controlled state transition---for example, by a new user instruction---
-rather than generated by $\cP$. An exogenous sequence $\{I_t\}$ generally
-makes the control problem non-stationary. Third, if the active intent and its
-evolution can be included in a time-homogeneous Markov state, the problem can
-instead be formulated as a larger stationary MDP.
-
-An activated intent update replaces the previously active effective action set
-$\cA_{I_{\mathrm{old}}}(s)$ with
-$\cA_{I_{\mathrm{new}}}(s)=\cA_0(s)\cap I_{\mathrm{new}}(s)$; it does not, by
-itself, change $R$ or $\cP$. For initial intent activation, the prior action
-domain may simply be $\cA_0(s)$. Three latency measures are relevant.
-\emph{Interpretation/activation latency}, abbreviated below as
-\emph{activation latency}, is the
-interval from receipt of a potentially admissibility-changing instruction to
-validated rule activation. \emph{Enforcement latency} is the interval from
-validated activation to the first action-selection boundary governed by the
-new rule. \emph{Optimization latency} is the interval from validated activation
-until a revised constraint-aware proposal policy becomes available. Hence
-\begin{equation}
-  \text{instruction-to-enforcement latency}
-  = \text{activation latency} + \text{enforcement latency}.
-  \label{eq:latency_decomposition}
-\end{equation}
-During the optimization interval, an older or generic proposal policy
-may be used only behind the newly activated filter: its executed actions are
-compliant with the compiled intent, but its behavior need not be optimal under
-that intent.
-
-In the running example, the initial rule is
-$I_1=I_{\mathrm{sev1}}$: deployment is excluded only while a Sev1 incident
-is active. If the operator later instructs, \emph{``Freeze all production
-deployments until further notice,''} the newly compiled rule is
-\begin{equation}
-  I_2(s)=\{a\in\cA:a\neq\operatorname{Deploy}\}
-  \quad\forall s\in\cS.
-  \label{eq:deployment_freeze}
-\end{equation}
-This is a genuine update $I_1\rightarrow I_2$, unlike evaluating the
-unchanged $I_1$ in normal and Sev1 states. After validation and atomic
-activation, $I_2$ can govern the runtime filter at the next action-selection
-boundary. A policy optimized under $I_1$ may continue only behind that filter
-and need not be optimal under $I_2$; planning or adaptation may therefore
-compute or approximate $\pi_{I_2}^*$.
-
-A related design conditions a policy on an intent representation $z$,
-writing $\pi(a\mid s,z)$. If $z$ is part of the Markov state and its transition
-law is modeled, this is an augmented-state formulation. If $z$ changes
-externally, the policy may adapt without full replanning, but a separate
-compiled filter remains necessary for a hard exclusion guarantee. We do not
-analyze the learning or regret properties of these alternatives here.
+\end{lemma}
 
 % -----------------------------------------------------------------------
 
@@ -735,84 +855,176 @@ predicate is evaluated at every action-selection boundary on a fast enforcement
 timescale. The parser and validation stages are therefore outside the agent's
 fast control loop.
 
-\begin{figure}[htbp]
+\begin{figure*}[!t]
   \centering
-  \begin{tikzpicture}[scale=1.04,transform shape,
+  \begin{tikzpicture}[
       node distance=4mm,
       >={Latex[length=2mm]},
-      box/.style={draw=black, rounded corners, align=center,
-        text width=1.95cm, minimum height=9mm, font=\scriptsize},
+      box/.style={
+        draw=black,
+        rounded corners,
+        align=center,
+        text width=1.95cm,
+        minimum height=9mm,
+        font=\scriptsize
+      },
       flow/.style={->, thick, draw=black},
-      note/.style={font=\tiny, align=center}]
-    \node[box] (user) at (0,0) {User instruction and grounding context};
-    \node[box] (parser) at (2.5,0) {LLM parser $f_\phi$};
-    \node[box] (spec) at (5,0) {Raw structured specification $g_{\mathrm{raw}}$};
-    \node[box] (valid) at (7.5,0) {Deterministic validator $v_x$};
-    \node[box] (compile) at (10,0) {Deterministic compiler $c$};
-    \node[box] (rule) at (12.5,0) {Versioned executable rule $I^{(v)}(\cdot)$};
+      note/.style={font=\tiny, align=center}
+    ]
+
+    % Top row
+    \node[box] (user) at (0,0)
+      {User instruction\\and grounding\\context};
+
+    \node[box] (parser) at (2.5,0)
+      {LLM parser $f_\phi$};
+
+    \node[box] (spec) at (5,0)
+      {Raw structured\\specification\\$g_{\mathrm{raw}}$};
+
+    \node[box] (valid) at (7.5,0)
+      {Deterministic\\validator $v_x$};
+
+    \node[box] (compile) at (10,0)
+      {Deterministic\\compiler $c$};
+
+    \node[box] (rule) at (12.5,0)
+      {Versioned\\executable rule\\$I^{(v)}(\cdot)$};
+
     \draw[flow] (user) -- (parser);
     \draw[flow] (parser) -- (spec);
     \draw[flow] (spec) -- (valid);
     \draw[flow] (valid) -- (compile);
-    \node[note] at (8.75,-0.82) {$g_{l,x}$};
     \draw[flow] (compile) -- (rule);
-    \node[note] at (6.25,1.05) {slow specification lifecycle: parse once, compile once};
 
-    \node[box] (eval) at (6.25,-1.75) {Rule evaluation $\cA_{I^{(v)}}(s)=\cA_0(s)\cap I^{(v)}(s)$};
-    \node[box] (plan) at (2.5,-3.5) {Constraint-aware planning or learning};
-    \node[box] (filter) at (8.5,-3.5) {Runtime admissibility and feasibility gate};
-    \node[box] (act) at (12,-3.5) {Executed action and environment};
-    \node[box] (state) at (5,-5.25) {Current or hypothetical state $s$};
-    \node[box] (audit) at (9.5,-5.25) {Versioned audit trace};
+    \node[note] at (6.25,1.05)
+      {slow specification lifecycle: parse once, compile once};
+
+    % Middle/lower part
+    \node[box, text width=3.2cm] (eval) at (6.25,-1.75)
+      {Rule evaluation\\
+       $\cA_{I^{(v)}}(s)=
+       \cA_0(s)\cap I^{(v)}(s)$};
+
+    \node[box] (plan) at (2.5,-3.5)
+      {Constraint-aware\\planning\\or learning};
+
+    \node[box] (filter) at (8.5,-3.5)
+      {Runtime admissibility\\and feasibility gate};
+
+    \node[box] (act) at (12,-3.5)
+      {Executed action\\and environment};
+
+    \node[box] (state) at (6.25,-5.25)
+      {Current or\\hypothetical\\state $s$};
+
+    \node[box] (audit) at (9.5,-5.25)
+      {Versioned\\audit trace};
+
     \draw[flow] (rule.south) |- (eval.east);
     \draw[flow] (state.north) -- (eval.south);
     \draw[flow] (eval.west) -| (plan.north);
     \draw[flow] (eval.east) -| (filter.north);
-    \draw[flow] (plan) -- node[note, above] {policy/action proposal} (filter);
+
+    \draw[flow] (plan) --
+      node[note, above, pos=0.3] {policy/action proposal}
+      (filter);
+
     \draw[flow] (filter) -- (act);
     \draw[flow] (filter) -- (audit);
-    \node[note] at (2.5,-4.45) {medium planning timescale};
-    \node[note] at (12,-4.45) {fast enforcement timescale};
+
+    \node[note] at (2.5,-4.45)
+      {medium planning timescale};
+
+    \node[note] at (12,-4.45)
+      {fast enforcement timescale};
+
   \end{tikzpicture}
+
   \caption{Language-to-admissibility architecture. The LLM produces a raw
   specification outside the fast decision loop. Deterministic validation and
   grounding precede compilation into a versioned executable rule; planning and
   runtime enforcement evaluate that rule on hypothetical or current states.
   Executed actions and active rule versions are recorded for audit.}
-  \label{fig:lifecycle}
-\end{figure}
 
-\noindent\begin{minipage}{\linewidth}
-\begin{algorithm}[Intent compilation, activation, and constrained execution]
-\label{alg:lifecycle}
-\mbox{}\par\smallskip
-\begin{enumerate}[leftmargin=*,label=\arabic*.,nosep]
-  \item On receiving an instruction that may alter admissibility, enter the
-  predefined hold state and parse
-  $g_{\mathrm{raw}}\leftarrow f_\phi(l,x)$.
-  \item Validate and ground the candidate,
-  $g_{l,x}\leftarrow v_x(g_{\mathrm{raw}})$; retain the last validated rule in
-  storage but remain on hold and request clarification or escalation if validation
-  returns $\bot$.
-  \item Compile once:
-  $I_{\mathrm{new}}\leftarrow c(g_{l,x})$, producing a reusable
-  function evaluable on observed or hypothetical states.
-  \item Check current-state nonemptiness and, when available, forward
-  feasibility under Definition~\ref{def:forward_feasibility}; then atomically
-  activate $I^{(v+1)}\leftarrow I_{\mathrm{new}}$. Do not silently relax an
-  empty set.
-  \item Plan or update a proposal policy using
-  $\cA_{I^{(v+1)}}(s)=\cA_0(s)\cap I^{(v+1)}(s)$ in current-
-  and successor-state computations.
-  \item At each decision, evaluate the active rule on the current state, filter
-  the proposal, execute only an admissible action, and log the state, rule
-  version, admissible set, proposal, and executed action.
-  \item Until policy updating completes, place any older or generic proposal
-  policy behind the newly activated filter.
-\end{enumerate}
+  \label{fig:lifecycle}
+\end{figure*}
+
+Algorithms~\ref{alg:activation} and~\ref{alg:gate} give the two halves of
+the lifecycle. Algorithm~\ref{alg:activation} runs on the slow timescale once
+per instruction; it is the only place where the untrusted parser is called,
+and it either activates a statically checked rule atomically or leaves the
+previous rule in place with the system on hold. Algorithm~\ref{alg:gate} runs
+at every decision on the fast timescale; it contains no learned component and
+is the trusted enforcement point of Proposition~\ref{prop:enforcement}. The
+planner of Section~\ref{sec:algorithms} supplies the proposal $\mu$ and the
+action values $Q$ used to repair a rejected proposal.
+
+\begin{algorithm}[!t]
+\caption{Intent activation (slow timescale)}
+\label{alg:activation}
+\begin{algorithmic}[1]
+\Require message $l$ on the instruction channel; grounding context $x$;
+  active version $v$ with specification $g^{(v)}$ and rule $I^{(v)}$;
+  current state $s_t$
+\Ensure active rule after the update
+\State enter the hold state; $t_{\mathrm{r}}\gets$ now
+\State $g_{\mathrm{raw}}\gets f_\phi(l,x)$
+  \Comment{untrusted}
+\State $g\gets v_x(g_{\mathrm{raw}})$
+  \Comment{schema, type, grounding}
+\If{$g=\bot$}
+  \State request clarification; \Return $I^{(v)}$
+  \Comment{remain on hold}
+\EndIf
+\State $I_{\mathrm{new}}\gets c(g)$
+\If{$\Phi^g_\emptyset$ has a satisfying assignment $\sigma$}
+  \State report $\sigma$ as a potential conflict under $\iota_x$;
+  \Return $I^{(v)}$
+  \Comment{Thm.~\ref{thm:static}; review or refine $\iota_x$}
+\EndIf
+\State flag vacuous and redundant prohibitions for confirmation
+\If{$\cA_0(s_t)\cap I_{\mathrm{new}}(s_t)=\emptyset$ or forward
+  feasibility fails}
+  \State invoke the fallback; \Return $I^{(v)}$
+\EndIf
+\State label the update tightening if $g\preceq g^{(v)}$, loosening if
+  $g^{(v)}\preceq g$
+\State atomically $I^{(v+1)}\gets I_{\mathrm{new}}$; archive $I^{(v)}$;
+  $t_{\mathrm{a}}\gets$ now
+\State leave hold; start value iteration~\eqref{eq:intent_vk} asynchronously from
+  $V^*_{I^{(v)}}$
+\State \Return $I^{(v+1)}$
+\end{algorithmic}
 \end{algorithm}
-\end{minipage}
-\par\smallskip
+
+\begin{algorithm}[!t]
+\caption{Runtime admissibility gate at decision time $t$ (fast timescale)}
+\label{alg:gate}
+\begin{algorithmic}[1]
+\Require state estimate $\hat{\cS}_t\ni s_t$ (Assumption~\ref{as:setobs};
+  $\hat{\cS}_t=\{s_t\}$ under Assumption~\ref{as:obs}) with point estimate
+  $\hat{s}_t$; active version $v$ with conditions $\alpha_a$ and
+  $\varphi_a^{g^{(v)}}$; proposal $\mu$; action values $Q$
+\Ensure executed action $a_t$
+\State $\hat{\cA}\gets\{a\in\cA:\llbracket\alpha_a\rrbracket_{\hat{\cS}_t}
+  =\mathsf{true},\ \llbracket\varphi_a^{g^{(v)}}\rrbracket_{\hat{\cS}_t}
+  =\mathsf{false}\}$
+  \Comment{Prop.~\ref{prop:robust}(c)}
+\If{$\hat{\cA}=\emptyset$}
+  \State $a_t\gets$ fallback (hold, terminate, or clarify)
+\ElsIf{$\mu(\hat{s}_t)\in\hat{\cA}$}
+  \State $a_t\gets\mu(\hat{s}_t)$
+  \Comment{proposal passes}
+\Else
+  \State $a_t\gets\argmax_{a\in\hat{\cA}}Q(\hat{s}_t,a)$
+  \Comment{repair, cf.~\eqref{eq:gate_policy}}
+\EndIf
+\State append $(t,\hat{\cS}_t,v,\hat{\cA},\mu(\hat{s}_t),a_t)$ to the audit
+  trace
+\State \Return $a_t$
+\end{algorithmic}
+\end{algorithm}
 
 \Needspace{8\baselineskip}
 \subsection{Structured Intent and Compilation}
@@ -859,24 +1071,25 @@ set of prohibitions,
 \begin{align}
   g &::= \{r_1,\ldots,r_m\},
   & r &::= \operatorname{prohibit}(a,\varphi), \nonumber\\
-  \varphi &::= q \mid \neg\varphi \mid
+  \varphi &::= \top \mid q \mid \neg\varphi \mid
   (\varphi\wedge\varphi) \mid (\varphi\vee\varphi),
   & q &::= h\ \mathsf{op}\ u,
   \label{eq:intent_grammar}
 \end{align}
-where $a\in\cA$, $h$ is a typed state field, $u$ is a value of the same type,
-and $\mathsf{op}$ is an operator admitted for that type. Validation requires
+where $\top$ is the condition that always holds, $a\in\cA$, $h$ is a typed
+state field, $u$ is a value of the same type, and $\mathsf{op}$ is an
+operator admitted for that type. Validation requires
 each action and field name to resolve uniquely, checks operator and value
 types, and converts quantities to declared canonical units. An unknown action,
-unknown field, ambiguous grounding, missing required value, or incompatible
-unit causes $v_x$ to return $\bot$; it is not interpreted as a false condition.
+unknown field, ambiguous grounding, missing required value, value of the
+wrong type, or incompatible unit causes $v_x$ to return $\bot$; it is not
+interpreted as a false condition. An omitted condition is a missing value,
+not an unconditional prohibition, which must be written with $\top$; an
+empty specification is likewise rejected, since it means that the parser
+found nothing to enforce.
 Validated fields must be total on the declared state representation. A missing
 field at evaluation time is an enforcement failure and invokes the configured
 hold or escalation behavior rather than defaulting to $\mathsf{false}$.
-The parser proposes a structured interpretation, but the validator performs
-authoritative grounding against the action vocabulary, field schema,
-enumerated values, and unit system in $x$. Ambiguous aliases are rejected; the
-LLM is not permitted to resolve them silently.
 
 For a validated specification
 $g=\{\operatorname{prohibit}(a_j,\varphi_j)\}_{j=1}^m$, Boolean conditions have
@@ -896,47 +1109,220 @@ during parsing. Its intersection with $\cA_0(s)$ defines the effective
 admissible set.
 
 The core language is memoryless and state-local. A historical or temporal
-restriction such as ``do not deploy within 30 minutes of a rollback'' or
-``allow at most three restarts per hour'' requires the relevant history to be
-represented in the Markov state---for example, by
-$\operatorname{time\_since\_rollback}$ or a rolling restart count---or a future
+restriction such as ``do not move fast within 10 seconds of an emergency
+stop'' or ``allow at most three docking attempts per hour'' requires the
+relevant history to be represented in the Markov state---for example, by
+$\operatorname{time\_since\_estop}$ or a rolling docking count---or a future
 extension of the specification language with temporal operators. Temporal
 syntax is outside the fragment considered here.
 
-For the cloud instruction in Example~\ref{ex:cloud}, validation may produce
-the grounded specification
-\[
- g_{l,x}=\{\operatorname{prohibit}(\operatorname{Deploy},
-   \operatorname{severity}=\mathrm{Sev1})\}.
-\]
-The language, compilation, and evaluation stages then satisfy
-\begin{equation}
- v_x(f_\phi(l,x))=g_{l,x},
-  \qquad
- I_{\mathrm{sev1}}=c(g_{l,x}),
-  \qquad
- \cA_{I_{\mathrm{sev1}}}(s)
- =\cA_0(s)\cap I_{\mathrm{sev1}}(s).
- \label{eq:cloud_compiler}
-\end{equation}
-The artifact $g_{l,x}$ denotes the general predicate in
-Equation~\eqref{eq:cloud_intent}, not a list of actions permitted only in the
-state observed during parsing. The compiled rule can therefore be evaluated
-in a current state or in hypothetical future states considered by a
-planner. Reward optimization then trades service availability, latency,
-recovery time, and infrastructure cost among actions in
-$\cA_{I_{\mathrm{sev1}}}(s)$.
+Two further limits of the core language are deliberate. First, it expresses
+only \emph{prohibitions}, that is, state-local safety restrictions.
+Obligations (``announce yourself before entering an aisle''), deadlines
+(``return to the charger within ten minutes''), and other liveness
+requirements cannot be written as statewise admissibility unless the state is
+augmented, for example with a timer field whose expiry leaves
+``move toward the charger'' as the only admissible action; general
+obligations are outside the scope of this paper.
 
-The parser $f_\phi$ performs semantic interpretation, not action optimization.
-The intermediate language $\cG$ permits schema and consistency checks
-before the deterministic compiler $c$ produces an executable rule. The ICMDP
-optimization~\eqref{eq:icmdp_bellman} then operates over the effective
-admissible set. Thus the LLM does not enforce the constraint; the compiler
-produces $I(\cdot)$, while a deterministic evaluator and action filter enforce
-$\cA_I(s)$. The parser and compiler can also be revised independently. No LLM call is
-required inside a Bellman backup or at each decision step. The composition and
-assumptions of the trusted enforcement boundary are specified in
-Section~\ref{subsec:enforcement}.
+For the instruction in Example~\ref{ex:robot}, the parser may propose the
+phrase ``move fast'' as an action alias. The validator resolves the alias
+against $x$ to the four fast-motion actions and grounds ``2 meters'' in the
+canonical distance unit, producing
+\[
+ g_{l,x}=\bigl\{\operatorname{prohibit}(\Move{d}{fast},\ \dhum\leq 2.0):
+   d\in\{\mathrm{N},\mathrm{E},\mathrm{S},\mathrm{W}\}\bigr\}.
+\]
+Had the instruction said ``6 feet,'' the validator would convert the
+threshold to $1.83$~m; had it said only ``near a person,'' the required
+threshold would be missing and $v_x$ would return $\bot$ and request
+clarification.
+
+\subsection{Static Analysis of Compiled Rules}
+\label{subsec:static}
+
+Because a validated specification is a symbolic object in a small typed
+language, properties of the compiled rule can be checked before it is
+activated, without enumerating states and without a transition model. This
+subsection states the algebra of compiled rules and the checks it enables.
+
+For a validated specification $g=\{\operatorname{prohibit}(a_j,\varphi_j)\}_{j=1}^m$
+and an action $a\in\cA$, the \emph{prohibition condition} of $a$ is
+\[
+  \varphi_a^g\coloneqq\bigvee_{j:\,a_j=a}\varphi_j,
+\]
+with the empty disjunction read as $\mathsf{false}$. We write
+$s\models\varphi$ when $\operatorname{eval}_x(\varphi,s)=\mathsf{true}$.
+
+\begin{lemma}[Normal form, composition, and monotonicity]
+\label{lem:compiler_algebra}
+For validated specifications $g,g_1,g_2$ under the same grounding context
+$x$ and every $s\in\cS$:
+\begin{enumerate}[leftmargin=*, label=(\alph*)]
+  \item $c(g)(s)=\{a\in\cA: s\not\models\varphi_a^g\}$;
+  \item $c(g_1\cup g_2)(s)=c(g_1)(s)\cap c(g_2)(s)$;
+  \item if $g_1\subseteq g_2$, then $c(g_2)(s)\subseteq c(g_1)(s)$, and if both
+  compiled rules satisfy Assumption~\ref{as:feas}, then
+  $V^*_{c(g_2)}\leq V^*_{c(g_1)}$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(a) By Equation~\eqref{eq:compiler_semantics}, $a$ is removed exactly when
+some prohibition on $a$ has a true condition, that is, when
+$s\models\varphi_a^g$. (b) Since
+$\varphi_a^{g_1\cup g_2}=\varphi_a^{g_1}\vee\varphi_a^{g_2}$, an action is
+permitted by $g_1\cup g_2$ exactly when it is permitted by both. (c) Apply~(b)
+with $g_2=g_1\cup(g_2\setminus g_1)$. For the values, write $T_1,T_2$ for the
+operators of Lemma~\ref{thm:contraction}; maximizing over smaller sets gives
+$T_2V\leq T_1V$ for every $V$, so $V^*_{c(g_2)}=T_2V^*_{c(g_2)}\leq
+T_1V^*_{c(g_2)}$. Since $T_1$ is monotone, iterating gives
+$V^*_{c(g_2)}\leq T_1^kV^*_{c(g_2)}\to V^*_{c(g_1)}$.
+\end{proof}
+
+Order and duplication of prohibitions are therefore irrelevant, adding a
+prohibition can only shrink the admissible set, and the compiled rule is
+determined by one condition per action.
+
+To reason about the effective admissible set, baseline availability must be
+expressed in the same language. We say that $x$ \emph{declares availability}
+if, for each $a\in\cA$, it contains a condition $\alpha_a$ with
+$\cA_0(s)=\{a:s\models\alpha_a\}$. This is how robot skills are usually
+described, as preconditions; in Example~\ref{ex:robot},
+$\operatorname{Pick}$ requires an empty gripper at a pick station. The context
+$x$ also declares a domain invariant $\iota_x$, a condition in the same
+language that restricts field values (for example, battery level in
+$[0,100]$). Let $\Sigma_x$ be the set of field assignments that satisfy
+$\iota_x$, and let $\sigma(s)\in\Sigma_x$ denote the assignment of state $s$.
+
+\begin{definition}[Static checks]
+\label{def:static_checks}
+Let $x$ declare availability and let $g$, $g'$ be validated under $x$.
+\begin{enumerate}[leftmargin=*, label=(\roman*)]
+  \item The \emph{infeasibility formula} of $g$ is
+  $\Phi^g_\emptyset\coloneqq\iota_x\wedge\bigwedge_{a\in\cA}
+  \bigl(\neg\alpha_a\vee\varphi_a^g\bigr)$.
+  \item A prohibition $\operatorname{prohibit}(a_j,\varphi_j)\in g$ is
+  \emph{vacuous} if $\iota_x\wedge\alpha_{a_j}\wedge\varphi_j$ is
+  unsatisfiable, and \emph{redundant} if
+  $\iota_x\wedge\alpha_{a_j}\wedge\varphi_j\wedge
+  \neg\bigvee_{k\neq j,\,a_k=a_j}\varphi_k$ is unsatisfiable.
+  \item $g'$ is \emph{at least as restrictive as} $g$, written
+  $g'\preceq g$, if $\iota_x\wedge\alpha_a\wedge\varphi_a^g\wedge
+  \neg\varphi_a^{g'}$ is unsatisfiable for every $a\in\cA$.
+\end{enumerate}
+\end{definition}
+
+\begin{theorem}[Compile-time certification]
+\label{thm:static}
+Let $x$ declare availability, and let $\sigma(s)\in\Sigma_x$ for every
+$s\in\cS$.
+\begin{enumerate}[leftmargin=*, label=(\alph*)]
+  \item \emph{Soundness.} If $\Phi^g_\emptyset$ is unsatisfiable, then $c(g)$
+  satisfies Assumption~\ref{as:feas}. A vacuous prohibition never excludes an
+  action that is available in the current state. Removing a redundant
+  prohibition leaves $\cA_{c(g)}(s)$ unchanged for every $s$. If
+  $g'\preceq g$, then $\cA_{c(g')}(s)\subseteq\cA_{c(g)}(s)$ for every $s$.
+  \item \emph{Exactness.} If every assignment in $\Sigma_x$ is $\sigma(s)$
+  for some $s\in\cS$, each implication in~(a) is an equivalence, and any
+  satisfying assignment of $\Phi^g_\emptyset$ is a state whose admissible set
+  is empty.
+  \item \emph{Complexity.} Deciding unsatisfiability of $\Phi^g_\emptyset$,
+  vacuity, redundancy, and $g'\preceq g$ is coNP-complete. The input is the
+  formula in question, including $\iota_x$ and the conditions $\alpha_a$,
+  over a schema whose field domains are Booleans, finite enumerations listed
+  explicitly, or intervals with rational endpoints, with numeric constants
+  encoded in binary. Hardness holds already for a single action and Boolean
+  fields.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(a) Suppose $\cA_{c(g)}(s)=\emptyset$ for some $s$. By
+Lemma~\ref{lem:compiler_algebra}(a), every $a$ satisfies
+$s\not\models\alpha_a$ or $s\models\varphi_a^g$, so $\sigma(s)$ satisfies
+$\Phi^g_\emptyset$, a contradiction. A vacuous prohibition's condition never
+holds at a state where $a_j$ is available. A redundant one holds there only
+when another prohibition on $a_j$ also holds, so removing it does not change
+$\cA_0(s)\cap c(g)(s)$. If $a\in\cA_{c(g')}(s)$, then
+$s\models\alpha_a$ and $s\not\models\varphi_a^{g'}$; unsatisfiability in
+Definition~\ref{def:static_checks}(iii) then gives
+$s\not\models\varphi_a^g$, so $a\in\cA_{c(g)}(s)$.
+
+(b) Under the additional hypothesis, a satisfying assignment of any formula
+in Definition~\ref{def:static_checks} is $\sigma(s)$ for some state $s$. For
+$\Phi^g_\emptyset$, that state has an empty admissible set. For vacuity, it is
+a state where the prohibition excludes an available action. For redundancy,
+it is a state where only this prohibition excludes $a_j$, so removing it
+changes the admissible set. For $\preceq$, it is a state where $g$ excludes
+an available action that $g'$ permits. Each gives the converse of the
+corresponding statement in~(a).
+
+(c) \emph{Membership.} Each atom compares a single field with a constant. For
+each field, the constants that occur in the formula partition its domain into
+polynomially many classes on which every atom over that field is constant, so
+a formula is satisfiable exactly when some assignment drawn from a
+polynomial-size set of representatives satisfies it. Such an assignment is a
+certificate checkable in polynomial time, so satisfiability is in NP and each
+unsatisfiability question is in coNP. \emph{Hardness.} Given a propositional
+formula $\psi$ over Boolean fields, take one action $a$ with
+$\alpha_a=\iota_x=\mathsf{true}$ and $g=\{\operatorname{prohibit}(a,\psi)\}$.
+Then $\Phi^g_\emptyset=\psi$, so $c(g)$ is feasible exactly when $\psi$ is
+unsatisfiable; the prohibition is vacuous exactly when $\psi$ is
+unsatisfiable; it is redundant in
+$g\cup\{\operatorname{prohibit}(a,\neg\top)\}$
+exactly when $\psi$ is unsatisfiable; and $\emptyset\preceq g$ exactly when
+$\psi$ is unsatisfiable. Each reduction is from propositional
+unsatisfiability, which is coNP-complete.
+\end{proof}
+
+The worst-case bound is a statement about adversarial formulas. Instruction
+formulas are small: SAT and SMT solvers decide such formulas routinely, and in
+Section~\ref{sec:evaluation} even exhaustive search over representative
+assignments takes milliseconds. A satisfying assignment is a concrete
+counterexample field assignment that can be shown to the user as a clarifying
+question. The guarantees differ in strength. An unsatisfiable formula
+certifies global nonemptiness soundly, under the declared invariant. A
+satisfying assignment is an actual model state only under the surjectivity
+hypothesis of part~(b); otherwise it is a \emph{potential} conflict, possibly
+a physically impossible field combination, that calls for a stronger
+invariant or for review. Neither establishes forward feasibility
+(Definition~\ref{def:forward_feasibility}), which requires a transition model
+and reachability reasoning. Additional invariants in $\iota_x$ make the checks
+less conservative (Section~\ref{sec:evaluation}). The analysis needs the compiled rule to be a symbolic object in a
+decidable language; it is not available when an LLM selects actions or emits
+arbitrary guard code directly.
+
+\begin{example}[Detecting conflicting instructions]
+\label{ex:static}
+Extend the schema of Example~\ref{ex:robot} with the zone of the robot's cell,
+$\operatorname{zone}\in\{\mathrm{aisle},\mathrm{perimeter},\mathrm{doorway},
+\mathrm{pick},\mathrm{packing},\mathrm{charger}\}$, and a Boolean
+$\operatorname{free}_d$ indicating that the neighboring cell in direction $d$
+is free. Availability is declared by $\alpha_{\Move{d}{v}}=\operatorname{free}_d$,
+$\alpha_{\operatorname{Pick}}=(\operatorname{load}=\mathrm{none}\wedge
+\operatorname{zone}=\mathrm{pick})$,
+$\alpha_{\operatorname{Place}}=(\operatorname{load}\neq\mathrm{none}\wedge
+\operatorname{zone}=\mathrm{packing})$,
+$\alpha_{\operatorname{Dock}}=(\operatorname{zone}=\mathrm{charger})$, and
+$\alpha_{\operatorname{Wait}}=\mathsf{true}$. Suppose that, in addition to the
+proximity rule, a safety officer instructs ``never stop in a fire-exit
+doorway'' and ``do not move at all when a person is within 0.5~m.'' The
+combined specification adds $\operatorname{prohibit}(\operatorname{Wait},
+\operatorname{zone}=\mathrm{doorway})$ and
+$\operatorname{prohibit}(\Move{d}{v},\dhum\leq0.5)$ for every direction $d$
+and speed $v$. The assignment $\operatorname{zone}=\mathrm{doorway}$,
+$\dhum\leq0.5$ satisfies $\Phi^g_\emptyset$: every move and
+$\operatorname{Wait}$ are prohibited, and $\operatorname{Pick}$,
+$\operatorname{Place}$, and $\operatorname{Dock}$ are unavailable. The
+conflict is reported with this witness before activation, and the system asks
+which instruction takes precedence in a doorway. An instruction ``do not pick
+items in the packing area'' compiles to a vacuous prohibition, because
+$\operatorname{Pick}$ is never available there; the check flags it as a
+probable misunderstanding. Finally, the wet-floor rule of
+Section~\ref{sec:updates} prohibits every fast move unconditionally, so it is
+at least as restrictive as the proximity rule.
+\end{example}
 
 \subsection{Validation and Runtime Enforcement}
 \label{subsec:enforcement}
@@ -949,11 +1335,10 @@ errors can occur in two directions:
   user did not intend to exclude, shrinking $\cA_I(s)$ and increasing the
   risk that $\cA_I(s) = \emptyset$ for some reachable $s$.
   \item \textbf{Constraint under-specification.} $f_\phi$ fails to exclude
-  actions the user intended to forbid, so $I(s)$ is too permissive and the
-  claim of zero executed-policy mass on actions excluded by the active compiled
-  specification no longer holds with
-  respect to the user's actual intent, even though it still holds with respect
-  to the (incorrect) compiled rule $I(s)$.
+  actions the user intended to forbid, so $I(s)$ is too permissive.
+  Assumption~\ref{as:spec} then fails: Proposition~\ref{prop:enforcement}
+  still guarantees compliance with the compiled rule, but not with the user's
+  intent.
 \end{itemize}
 These are failures of \emph{specification correctness}: whether the
 compiled predicate expresses what the user meant. They are distinct from
@@ -964,7 +1349,8 @@ former without additional evidence about interpretation and grounding.
 Either error can change the policy class abruptly. The enforcement pipeline
 therefore requires at least: (i) syntax, type,
 grounding, and consistency checks on the extracted specification before it is
-compiled; (ii) forward-feasibility checking under
+compiled, together with the static checks of Section~\ref{subsec:static};
+(ii) forward-feasibility checking under
 Definition~\ref{def:forward_feasibility} when a transition model and tractable
 reachability method are available,
 combined with a runtime monitor that checks
@@ -972,13 +1358,11 @@ $\cA_I(s_t) \neq \emptyset$ at the current state and triggers safe fallback
 or clarification behavior from Section~\ref{subsec:model} when it fails; and
 (iii) an audit trace recording,
 for each executed action $a_t$, the effective admissible set $\cA_I(s_t)$ it was
-drawn from, so that compliance with the extracted intent can be verified
-after the fact. The trace records membership in $\cA_I(s_t)$, not a
-statistical property of the policy. It can therefore support an audit of the
-compiled filter, but it does not show that the parsed specification matches
-the user's meaning.
+drawn from, so that compliance with the compiled rule, though not its
+interpretation, can be verified after the fact.
 
-Raw natural-language input and LLM parser output are untrusted. The trusted
+Raw natural-language input, which may be adversarial (for example, prompt
+injection), and LLM parser output are untrusted. The trusted
 boundary consists of the grounding and schema data, deterministic validator
 and compiler, active-rule store, relevant trusted state source, and runtime
 gate. Parser output is accepted only through the typed language; arbitrary
@@ -987,96 +1371,586 @@ malformed, ambiguous, or out-of-schema output, but cannot prove that a valid
 specification captures the user's intended meaning. Compromised grounding or
 state information likewise invalidates the enforcement guarantee. The
 guarantee is therefore relative to the validated compiled rule and trusted
-grounding and state inputs.
+grounding and state inputs (Assumptions~\ref{as:obs} and~\ref{as:trust} in
+Proposition~\ref{prop:enforcement}).
 
-Natural-language instructions and grounding context may be adversarially
-manipulated, including through prompt-injection-like inputs. Keeping the LLM
-outside the trusted enforcement boundary limits its output to candidate
-specifications that must satisfy deterministic schema, typing, and grounding
-checks. These checks do not establish semantic equivalence to the user's true
-intent; a malicious or incorrect interpretation may still be syntactically
-valid.
+\subsection{Enforcement under State Uncertainty}
+\label{subsec:robust}
 
-\subsection{Dynamic Intent Update Protocol}
+Assumption~\ref{as:obs} is the least realistic for robots: in
+Example~\ref{ex:robot}, the distance $\dhum$ comes from a perception stack and
+is noisy or occluded. A common weaker guarantee from state estimation is a
+\emph{set-valued estimate}: at each time $t$ the estimator returns a set
+$\hat{\cS}_t\subseteq\cS$ such that
+\begin{enumerate}[leftmargin=*, label=\textbf{A1$'$}, ref=A1$'$]
+  \item \label{as:setobs} $s_t\in\hat{\cS}_t$ for every $t$,
+\end{enumerate}
+for example, an interval $[\hat{d}-e,\hat{d}+e]$ around a distance estimate
+$\hat{d}$ with a certified error bound $e$. The \emph{robust admissible set}
+of an estimate is
+\begin{equation}
+  \cA_I^{\mathrm{rob}}(\hat{\cS})\coloneqq\bigcap_{s\in\hat{\cS}}\cA_I(s).
+  \label{eq:robust_set}
+\end{equation}
+
+\begin{proposition}[Robust enforcement]
+\label{prop:robust}
+Suppose the runtime gate executes only actions in
+$\cA_I^{\mathrm{rob}}(\hat{\cS}_t)$, and invokes the fallback of
+Section~\ref{subsec:model} when this set is empty.
+\begin{enumerate}[leftmargin=*, label=(\alph*)]
+  \item Under Assumptions~\ref{as:setobs} and~\ref{as:trust}, every executed
+  action satisfies $a_t\in\cA_I(s_t)$.
+  \item If $\hat{\cS}\subseteq\hat{\cS}'$, then
+  $\cA_I^{\mathrm{rob}}(\hat{\cS}')\subseteq\cA_I^{\mathrm{rob}}(\hat{\cS})$, and
+  $\cA_I^{\mathrm{rob}}(\{s\})=\cA_I(s)$.
+  \item Let $x$ declare availability, and assign to each field an interval
+  (or finite set of values) that contains the value of that field at every
+  state in $\hat{\cS}$. Evaluate each condition in three-valued logic, in
+  which an atom is $\mathsf{true}$ if it holds for every value in its field's
+  range, $\mathsf{false}$ if it holds for none, and $\mathsf{unknown}$
+  otherwise, and the connectives follow Kleene's rules; write
+  $\llbracket\varphi\rrbracket_{\hat{\cS}}$ for the resulting value. The set
+  of actions $a$ with $\llbracket\alpha_a\rrbracket_{\hat{\cS}}=\mathsf{true}$
+  and $\llbracket\varphi_a^g\rrbracket_{\hat{\cS}}=\mathsf{false}$ is contained
+  in $\cA_I^{\mathrm{rob}}(\hat{\cS})$. For interval ranges it is computed in
+  time linear in the size of the specification.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(a) Since $s_t\in\hat{\cS}_t$, the robust set is contained in $\cA_I(s_t)$;
+the remainder follows as in Proposition~\ref{prop:enforcement}. (b) An
+intersection over a larger family is smaller, and the intersection over one
+state is that state's set. (c) Kleene evaluation is sound: by induction on
+the formula, a value of $\mathsf{true}$ (respectively $\mathsf{false}$)
+implies that the condition holds (respectively fails) for every combination
+of values in the field ranges, and hence at every state in $\hat{\cS}$. An
+action whose availability condition is $\mathsf{true}$ and whose prohibition
+condition is $\mathsf{false}$ is therefore available and permitted at every
+state in $\hat{\cS}$. Each atom and connective is evaluated once, and an atom
+over an interval is decided by comparing its endpoints with the constant.
+\end{proof}
+
+In the warehouse example, a perception estimate $\hat{d}=2.3$~m with error
+bound $e=0.5$~m gives the interval $[1.8,2.8]$, on which the atom
+$\dhum\leq2$ is $\mathsf{unknown}$; fast motion is therefore excluded, and the
+robot slows down whenever it cannot rule out a worker within 2~m. This is the
+conservative behavior the instruction intends. The cost is that robust sets
+shrink as uncertainty grows (part~(b)), which makes the fallback more likely
+and, more importantly, makes a planner that ignores the uncertainty propose
+actions the gate will reject. The remedy mirrors Section~\ref{sec:why}: the
+planner should use the robust admissible sets of the estimates it expects to
+receive, not only the gate; Section~\ref{sec:evaluation} shows that this
+recovers most of the lost throughput.
+
+% -----------------------------------------------------------------------
+\section{Why Compile Intent into the Planner}
+\label{sec:why}
+% -----------------------------------------------------------------------
+
+A compiled rule could in principle be imposed in three other ways: as a
+finite reward penalty, as a cost constraint in a CMDP, or only as a final
+runtime gate in front of an unconstrained planner. This section shows what
+each alternative does and does not deliver.
+
+Throughout this section the state and action sets are finite, the baseline MDP
+with action sets $\cA_0(s)\neq\emptyset$ is well defined, and rewards on
+baseline-available pairs satisfy $R(s,a)\in[R_{\min},R_{\max}]$. Write
+$\Delta\coloneqq R_{\max}-R_{\min}$. The value of any policy then lies in
+$[R_{\min}/(1-\gamma),\,R_{\max}/(1-\gamma)]$, so no two policies differ in
+value by more than $\Delta/(1-\gamma)$. Let $V_0^*$ and $Q_0^*$ denote the
+optimal value and action-value functions of the baseline MDP, in which every
+action in $\cA_0(s)$ may be selected.
+
+\subsection{Reward Penalties}
+\label{subsec:penalty}
+
+ Theorem~\ref{thm:penalty} makes precise when a
+penalty does and does not reproduce the instruction.
+
+For $\lambda\geq0$, the \emph{penalized MDP} has action sets $\cA_0(s)$ and
+reward $R_\lambda(s,a)\coloneqq R(s,a)-\lambda\,C_I(s,a)$, where
+$C_I(s,a)=\mathbf{1}\{a\in\cA_0(s),\,a\notin I(s)\}$ marks baseline-available
+actions excluded by the compiled rule. Let $V_\lambda^*$ and $Q_\lambda^*$ be
+its optimal value and action-value functions. A stationary policy is
+\emph{optimal} if it attains $V_\lambda^*(s)$ from every initial state $s$.
+
+\begin{theorem}[Exact-penalty threshold and silent relaxation]
+\label{thm:penalty}
+\leavevmode
+\begin{enumerate}[leftmargin=*, label=(\alph*)]
+  \item Under Assumption~\ref{as:feas}, if
+  $\lambda>\Delta/(1-\gamma)$, every optimal stationary policy of the
+  penalized MDP belongs to $\Pi_I$, and $V_\lambda^*=V_I^*$.
+  \item For every finite $\lambda\geq0$, there is an ICMDP satisfying
+  Assumption~\ref{as:feas} whose penalized MDP has a unique optimal policy,
+  and that policy selects an excluded action with probability one at a state
+  reached with probability one.
+  \item If $\cA_I(s^\dagger)=\emptyset$ at some state $s^\dagger$, then for
+  every $\lambda$ every policy of the penalized MDP selects an excluded action
+  whenever $s^\dagger$ is reached, while the penalized problem remains well
+  posed and reports no infeasibility.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(a) Because $C_I\geq0$, $V_\lambda^*(s)\leq R_{\max}/(1-\gamma)$. Every policy
+in $\Pi_I$ incurs no penalty, and $\Pi_I$ is nonempty by
+Assumption~\ref{as:feas}, so $V_\lambda^*(s)\geq V_I^*(s)\geq
+R_{\min}/(1-\gamma)$. For an excluded action
+$a\in\cA_0(s)\setminus I(s)$,
+\[
+  Q_\lambda^*(s,a)\leq R_{\max}-\lambda+\frac{\gamma R_{\max}}{1-\gamma}
+  =\frac{R_{\max}}{1-\gamma}-\lambda<\frac{R_{\min}}{1-\gamma}.
+\]
+For an admissible action $a\in\cA_I(s)$, which exists by
+Assumption~\ref{as:feas},
+$Q_\lambda^*(s,a)\geq R_{\min}+\gamma R_{\min}/(1-\gamma)=R_{\min}/(1-\gamma)$.
+Hence every excluded action is strictly suboptimal in every state. A
+stationary policy that places positive probability on a strictly suboptimal
+action at some state $s$ has value strictly below $V_\lambda^*(s)$, so every
+optimal stationary policy lies in $\Pi_I$. Such a policy incurs no penalty, so
+its penalized value equals its ICMDP value, which is at most $V_I^*$; together
+with $V_\lambda^*\geq V_I^*$ this gives $V_\lambda^*=V_I^*$.
+
+(b) Let $\rho$ be concentrated on a state $s_0$ with two available
+actions that both lead to an absorbing state whose only action
+($\operatorname{Wait}$) is admissible and has reward $0$. Action $a_{\mathrm{ex}}$
+is excluded and has reward $\lambda+1$; action $a_{\mathrm{ok}}$ is admissible
+and has reward $0$. The instance is globally feasible, and
+$Q_\lambda^*(s_0,a_{\mathrm{ex}})=1>0=Q_\lambda^*(s_0,a_{\mathrm{ok}})$.
+
+(c) At $s^\dagger$ every available action is excluded, so any policy selects
+an excluded action there; the penalized objective is finite for every policy,
+so the optimization returns a solution without signaling that the
+instruction cannot be met.
+\end{proof}
+
+Part~(a) gives a penalty that is guaranteed to reproduce the instruction,
+but only by dominating the entire discounted reward range, which requires
+knowing $\Delta$ and $\gamma$ in advance.
+ A smaller penalty may also work on a particular
+instance, but part~(b) shows that no fixed finite penalty works on every
+instance, so the smallest sufficient penalty must be found by solving the
+problem (Section~\ref{sec:evaluation} finds it far below the threshold).
+Part~(a) is also a statement about exact optima: approximate value
+functions, sampled updates, and exploratory policies can still select
+excluded actions. Part~(c) shows that the penalty formulation silently
+relaxes an unsatisfiable instruction, which is exactly the behavior that
+Section~\ref{subsec:model} rules out. The ICMDP makes the
+same infeasibility explicit as an empty admissible set.
+
+\subsection{Zero-Budget CMDP Encoding}
+\label{subsec:cmdp}
+
+\begin{proposition}[Zero-budget CMDP encoding]
+\label{prop:cmdp_encoding}
+Fix an initial-state distribution $\rho$, assume $\gamma\in(0,1)$, and restrict
+policies to the baseline class $\Pi_0$ in
+Equation~\eqref{eq:baseline_policy_class}. Define the nonnegative
+intent-violation cost on the baseline action process by
+\[
+ C_I(s,a)\coloneqq
+ \mathbf{1}\{a\in\cA_0(s),\ a\notin I(s)\}.
+\]
+Restricting the comparison to $\Pi_0$ isolates additional exclusions introduced
+by user intent from actions already unavailable under $\cA_0$. Thus $C_I$
+encodes only intent exclusions on the baseline action process. We
+impose the CMDP constraint
+\[
+ \E_{\rho,\pi}\!\left[\sum_{t=0}^{\infty}
+ \gamma^t C_I(s_t,a_t)\right]\leq 0.
+\]
+Every policy in $\Pi_I$ is feasible for this CMDP. Conversely, every policy
+$\pi\in\Pi_0$ that is CMDP-feasible selects a baseline-available but
+intent-excluded action with probability zero at every time step under the
+trajectory distribution induced by $\rho$ and $\pi$.
+\end{proposition}
+
+\begin{proof}
+For $\pi\in\Pi_I$, the violation cost is zero almost surely at every step, so
+the expected discounted sum is zero. Conversely, every term in the discounted
+sum is nonnegative. By Tonelli's theorem,
+\[
+  0 \geq
+  \E_{\rho,\pi}\!\left[\sum_{t\geq0}\gamma^tC_I(s_t,a_t)\right]
+  =\sum_{t\geq0}\gamma^t\E_{\rho,\pi}[C_I(s_t,a_t)]
+  \geq 0.
+\]
+Because $\gamma^t>0$, each expectation is zero; nonnegativity then implies
+$C_I(s_t,a_t)=0$ almost surely for every $t$, proving trajectory-level
+compliance from $\rho$.
+\end{proof}
+
+The encoding is exact, but the zero budget sits on the boundary of the policy
+space, which matters for the policy parameterizations used in practice.
+
+\begin{proposition}[Full-support policies cannot meet a zero budget]
+\label{prop:full_support}
+Let $\gamma\in(0,1)$, and let $\pi\in\Pi_0$ satisfy $\pi(a\given s)>0$ for
+all $a\in\cA_0(s)$ and $s\in\cS$. If some state $s$ with $\cA_0(s)\setminus I(s)\neq\emptyset$ has
+$\Prob_{\rho,\pi}(s_t=s)>0$ for some $t\geq0$, then
+\[
+  \E_{\rho,\pi}\!\left[\sum_{t=0}^{\infty}\gamma^t C_I(s_t,a_t)\right]>0,
+\]
+so $\pi$ is infeasible for the zero-budget CMDP of
+Proposition~\ref{prop:cmdp_encoding}.
+\end{proposition}
+
+\begin{proof}
+The expected discounted cost is at least
+$\gamma^t\,\Prob_{\rho,\pi}(s_t=s)\sum_{a\in\cA_0(s)\setminus I(s)}\pi(a\given s)$,
+and each factor is positive; $\gamma^t>0$ because $\gamma>0$. (With
+$\gamma=0$ only $t=0$ counts.)
+\end{proof}
+
+Because a full-support policy can take every baseline action, the states it
+reaches with positive probability do not depend on which full-support policy
+is used. A softmax policy over $\cA_0(s)$ with finite logits has full support.
+Therefore, whenever an excluded action is reachable, no finite parameter
+vector of such a policy is feasible for the zero-budget CMDP: feasibility is
+approached only as the logits of excluded actions diverge to $-\infty$, and
+Lagrangian or primal-dual methods over this parameterization can at best
+approach the constraint asymptotically. The masked parameterization of
+Equation~\eqref{eq:masked_policy} meets the constraint exactly with finite
+parameters, because excluded actions are removed from the support by
+construction rather than driven toward zero probability.
+
+\subsection{Runtime-Only Enforcement}
+\label{subsec:runtime_only}
+
+\begin{example}[Why runtime filtering alone is insufficient]
+\label{ex:runtime_only}
+Let $\gamma=0.9$ and, for illustration, treat each route choice as a single
+macro-action. At junction $s_0$ the robot carries an urgent order. Action
+$\operatorname{Perimeter}$ follows the open perimeter route, delivers with
+reward $5$, and terminates. Action $\operatorname{Aisle}$ enters a narrow
+shared aisle with reward $0$ and transitions to a state $s_1$ in which a
+picker is within 2~m. At $s_1$, $\Move{\mathrm{N}}{fast}$ would complete an
+on-time delivery with reward $10$ and terminate, but it is prohibited by
+$\Iprox$; $\Move{\mathrm{N}}{slow}$ is admissible, completes a late delivery
+with reward $1$, and terminates. An unconstrained planner computes
+\[
+  Q_{\mathrm{unconstrained}}(s_0,\operatorname{Aisle})
+  =0.9(10)=9>5
+\]
+and therefore selects $\operatorname{Aisle}$. If a runtime-only gate masks
+$\Move{\mathrm{N}}{fast}$ and reselects from the remaining admissible actions,
+$\Move{\mathrm{N}}{slow}$ is the only admissible continuation, producing
+return $0.9(1)=0.9$. By contrast, a constraint-aware planner uses
+\[
+  V_I(s_1)=1,
+  \qquad
+  Q_I(s_0,\operatorname{Aisle})=0.9<5,
+\]
+and selects $\operatorname{Perimeter}$.
+
+\end{example}
+
+The example generalizes. A \emph{runtime-only gate} plans without the rule
+and repairs each decision locally: it selects
+\begin{equation}
+  \mu_{\mathrm{gate}}(s)\in\argmax_{a\in\cA_I(s)}Q_0^*(s,a),
+  \label{eq:gate_policy}
+\end{equation}
+the best admissible action according to the unconstrained action values. Its
+value function is written $V^{\mathrm{gate}}$. Theorem~\ref{thm:runtime_gap}
+concerns this repair rule, which is what a gate added to an existing planner
+does by default. Guards with lookahead, replanning after an intervention, or
+a safety game solved over the rule are not covered; such guards bring the
+rule into planning and move toward the design advocated here.
+
+\begin{theorem}[Runtime-only enforcement]
+\label{thm:runtime_gap}
+\leavevmode
+\begin{enumerate}[leftmargin=*, label=(\alph*)]
+  \item Under Assumption~\ref{as:feas}, $\mu_{\mathrm{gate}}$ is admissible
+  and $V^{\mathrm{gate}}(s)\leq V_I^*(s)$ for every $s$.
+  \item If some optimal decision rule $\mu_0^*$ of the baseline MDP satisfies
+  $\mu_0^*(s)\in\cA_I(s)$ for every $s$, then
+  $V^{\mathrm{gate}}=V_I^*=V_0^*$ for every choice of maximizer
+  in~\eqref{eq:gate_policy}.
+  \item For every $R_{\min}<R_{\max}$, $\gamma\in(0,1)$, and $\varepsilon>0$,
+  there is an ICMDP satisfying Assumption~\ref{as:feas}, with rewards in
+  $[R_{\min},R_{\max}]$, and a state $s_0$ such that
+  \[
+    V_I^*(s_0)-V^{\mathrm{gate}}(s_0)\geq
+    \frac{\gamma\,\Delta}{1-\gamma}-\varepsilon .
+  \]
+  \item Without Assumption~\ref{as:feas}, there is an ICMDP and a
+  forward-feasible state $s_0$ (Definition~\ref{def:forward_feasibility})
+  from which the runtime-only gate reaches a state with an empty admissible
+  set with probability one.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(a) $\mu_{\mathrm{gate}}(s)\in\cA_I(s)$ by definition, so the induced policy is
+in $\Pi_I$, and $V_I^*$ is the largest value attainable in $\Pi_I$.
+
+(b) Since $\mu_0^*(s)\in\cA_I(s)$ attains $\max_{a\in\cA_0(s)}Q_0^*(s,a)=V_0^*(s)$,
+every maximizer in~\eqref{eq:gate_policy} also attains $V_0^*(s)$. A
+deterministic policy that is greedy with respect to $Q_0^*$ is optimal for the
+baseline MDP, so $V^{\mathrm{gate}}=V_0^*$. Because $\cA_I(s)\subseteq\cA_0(s)$,
+$V_I^*\leq V_0^*$, and part~(a) gives $V^{\mathrm{gate}}\leq V_I^*$.
+
+(c) Choose $\delta$ with $0<\delta\leq\min\{\varepsilon(1-\gamma),\Delta\}$,
+so that every reward below lies in $[R_{\min},R_{\max}]$, and let $\rho$ be
+concentrated on $s_0$. Use states $s_0,s_1$ and absorbing states $h,g,b$,
+each absorbing state having the single admissible action
+$\operatorname{Wait}$ with reward $R_{\max}-\delta$, $R_{\max}$, and
+$R_{\min}$, respectively. At $s_0$, $\operatorname{Perimeter}$ has reward
+$R_{\max}-\delta$ and leads to $h$; $\operatorname{Aisle}$ has reward
+$R_{\max}$ and leads to $s_1$. At $s_1$, $\operatorname{Fast}$ has reward
+$R_{\max}$ and leads to $g$; $\operatorname{Slow}$ has reward $R_{\min}$ and
+leads to $b$. The rule $I$ excludes only $\operatorname{Fast}$ at $s_1$, so
+every state has an admissible action. Then
+$Q_0^*(s_0,\operatorname{Aisle})=R_{\max}/(1-\gamma)>
+(R_{\max}-\delta)/(1-\gamma)=Q_0^*(s_0,\operatorname{Perimeter})$, so the gate
+selects $\operatorname{Aisle}$ at $s_0$ and $\operatorname{Slow}$ at $s_1$,
+giving $V^{\mathrm{gate}}(s_0)=R_{\max}+\gamma R_{\min}/(1-\gamma)$. Since
+$\operatorname{Perimeter}$ is admissible,
+$V_I^*(s_0)\geq(R_{\max}-\delta)/(1-\gamma)$, and
+\[
+  V_I^*(s_0)-V^{\mathrm{gate}}(s_0)\geq
+  \frac{\gamma\Delta-\delta}{1-\gamma}
+  \geq\frac{\gamma\Delta}{1-\gamma}-\varepsilon .
+\]
+
+(d) Remove $\operatorname{Slow}$ from $\cA_0(s_1)$ in the construction of
+part~(c), so that $\cA_I(s_1)=\emptyset$. The state $s_0$ is forward-feasible,
+since $\operatorname{Perimeter}$ leads only to $h$, where $\operatorname{Wait}$
+is admissible. The values $Q_0^*$ at $s_0$ are unchanged, so the gate again
+selects $\operatorname{Aisle}$ and reaches $s_1$ with probability one.
+\end{proof}
+
+Part~(b) identifies when the runtime gate is harmless: when some
+unconstrained optimal decision rule is admissible in every state. The
+condition is global. If $\mu_0^*$ is admissible only on the states it reaches
+from $\rho$, the values from $\rho$ still coincide provided the gate breaks
+ties in~\eqref{eq:gate_policy} in favor of $\mu_0^*$; with other tie-breaking
+the gate may leave those states. Part~(c)
+shows that
+when it does bind, the loss can come arbitrarily close to a fraction
+$\gamma$ of the largest possible difference between any two policies,
+$\Delta/(1-\gamma)$.
+Part~(d) shows that a runtime-only design can also lead the system into a
+state where the instruction cannot be met at all, whereas a planner that sees
+the rule can keep to forward-feasible states. The runtime gate remains
+necessary even with constraint-aware planning: it enforces the rule when the
+planner's model is wrong, when the proposal policy is learned or approximate,
+and during the optimization interval after an update
+(Section~\ref{sec:updates}).
+
+% -----------------------------------------------------------------------
+\section{Versioned Intent Updates}
+\label{sec:updates}
+% -----------------------------------------------------------------------
+
+\subsection{Dynamic Intent}
+\label{subsec:extensions}
+
+Standard MDPs assume stationary rewards and transitions. Three cases
+must be distinguished. First, a fixed compiled rule $I$ may yield different
+admissible sets as the environment state changes; this is ordinary stationary,
+state-dependent admissibility. Second, the user's specification may change
+mid-execution:
+\begin{equation}
+  I_t(s) \neq I_{t'}(s) \quad \text{for some } t \neq t'.
+  \label{eq:dynamic_intent}
+\end{equation}
+
+Here \emph{exogenous} means that the update is supplied from outside the
+modeled controlled state transition---for example, by a new user instruction---
+rather than generated by $\cP$. An exogenous sequence $\{I_t\}$ generally
+makes the control problem non-stationary. Third, if the active intent and its
+evolution can be included in a time-homogeneous Markov state, the problem can
+instead be formulated as a larger stationary MDP.
+
+An activated intent update replaces the previously active effective action set
+$\cA_{I_{\mathrm{old}}}(s)$ with
+$\cA_{I_{\mathrm{new}}}(s)=\cA_0(s)\cap I_{\mathrm{new}}(s)$; it does not, by
+itself, change $R$ or $\cP$.
+ An update is \emph{tightening} if
+$\cA_{I_{\mathrm{new}}}(s)\subseteq\cA_{I_{\mathrm{old}}}(s)$ for every $s$,
+and \emph{loosening} if the reverse inclusion holds; by
+Theorem~\ref{thm:static}, $g_{\mathrm{new}}\preceq g_{\mathrm{old}}$ certifies
+a tightening update at compile time.
+
+\begin{definition}[Update latencies]
+\label{def:latencies}
+For an instruction received at time $t_{\mathrm{r}}$ and validated rule
+activation at time $t_{\mathrm{a}}$:
+\begin{enumerate}[leftmargin=*, label=(\roman*)]
+  \item the \emph{activation latency} is $t_{\mathrm{a}}-t_{\mathrm{r}}$, the
+  time spent on interpretation, validation, static checking, and activation;
+  \item the \emph{enforcement latency} is $t_{\mathrm{e}}-t_{\mathrm{a}}$,
+  where $t_{\mathrm{e}}$ is the first action-selection boundary governed by the
+  new rule;
+  \item the \emph{optimization latency} is $t_{\mathrm{o}}-t_{\mathrm{a}}$,
+  where $t_{\mathrm{o}}$ is the time at which a revised constraint-aware
+  proposal policy becomes available.
+\end{enumerate}
+\end{definition}
+
+By definition,
+\begin{equation}
+\begin{aligned}
+  \text{instruction-to-enforcement latency}
+  &= \text{activation latency} \\
+  &\quad + \text{enforcement latency}.
+\end{aligned}
+  \label{eq:latency_decomposition}
+\end{equation}
+and the optimization latency does not enter this sum. During the optimization
+interval, an older or generic proposal policy may be used only behind the
+newly activated filter: its executed actions are compliant with the compiled
+intent, but its behavior need not be optimal under that intent.
+Theorem~\ref{thm:updates} quantifies both statements.
+
+In the running example, the initial rule is $I_1=\Iprox$: fast motion is
+excluded only while a worker is within 2~m. If the supervisor later
+instructs, \emph{``The floor is wet; no fast motion anywhere until further
+notice,''} the newly compiled rule is
+\begin{equation}
+  I_2(s)=\cA\setminus\Afast
+  \quad\forall s\in\cS.
+  \label{eq:fast_freeze}
+\end{equation}
+
+\subsection{Update Protocol}
 \label{subsec:update_protocol}
 
-Section~\ref{subsec:extensions} distinguishes the mathematical cases for
-changing intent. Receipt of an instruction that may alter admissibility
-suspends autonomous action selection while the candidate is parsed and
-validated. The previously activated rule remains stored and unchanged for
-rollback and audit, but it is not treated as evidence of compliance with the
-newly received instruction. The candidate is compiled under a new version and
-checked for current-state nonemptiness and, when tractable, forward feasibility
-under Definition~\ref{def:forward_feasibility}. If validation and these checks
-succeed, the new rule is activated atomically. If validation fails or remains
-ambiguous, the system remains in hold, clarification, or escalation; the
-candidate is not partially installed. A less conservative continuity policy is
-application-specific and cannot claim hard compliance with an unparsed new
-instruction.
-Once activation succeeds, the runtime filter applies the
-new rule at the next action-selection boundary. Policy recomputation may then
-proceed asynchronously. This ordering separates immediate enforcement of the
-compiled update from the longer task of recovering optimal behavior under the
-new effective admissible set: activation latency ends when the new rule is
-installed, enforcement latency ends at the next governed action-selection
-boundary, and optimization latency ends when the revised proposal policy is
-available. In the cloud example, the deployment-freeze rule
-$I_2$ in Equation~\eqref{eq:deployment_freeze} replaces the conditional Sev1
-rule $I_1$ only after this activation step; subsequent actions are filtered
-under $I_2$ while policy adaptation proceeds.
+Instructions that may restrict actions arrive on a designated
+\emph{instruction channel}, separate from task requests. Every message on
+this channel suspends autonomous action selection, by entering the
+predefined hold state, while the candidate is parsed and validated. The
+trigger is therefore a deterministic property of the channel rather than a
+judgment by the parser, which is untrusted; a message that turns out not to
+change admissibility costs only the activation latency.
+Algorithm~\ref{alg:activation} then validates, compiles, and statically
+checks the candidate under a new version, classifies the update as
+tightening, loosening, or neither by the relation $\preceq$, and activates it
+atomically. A candidate that fails any step is never partially installed: the
+system remains on hold and asks for clarification or escalates, and the
+previous rule is kept for rollback and audit but is not treated as evidence of
+compliance with the new instruction.
+ After activation, the gate applies the new rule at the next
+decision while replanning proceeds asynchronously, so the three latencies of
+Definition~\ref{def:latencies} end, respectively, at installation, at the
+next governed decision, and when the revised proposal is available.
+
+\subsection{Guarantees Across Updates}
+\label{subsec:update_guarantees}
+
+Let $I_{\mathrm{old}}$ and $I_{\mathrm{new}}$ both satisfy
+Assumption~\ref{as:feas}, with optimal values $V^*_{\mathrm{old}}$ and
+$V^*_{\mathrm{new}}$, optimal action values $Q^*_{\mathrm{old}}$, and Bellman
+operator $T_{\mathrm{new}}$ for the new rule (Lemma~\ref{thm:contraction}).
+During the optimization interval, a \emph{stale} proposal that reuses the old
+action values behind the new filter selects
+\begin{equation}
+  \mu_{\mathrm{stale}}(s)\in\argmax_{a\in\cA_{I_{\mathrm{new}}}(s)}
+  Q^*_{\mathrm{old}}(s,a).
+  \label{eq:stale_policy}
+\end{equation}
+
+\begin{theorem}[Versioned updates]
+\label{thm:updates}
+\leavevmode
+\begin{enumerate}[leftmargin=*, label=(\alph*)]
+  \item \emph{Version-relative compliance.} Under
+  Assumptions~\ref{as:obs} and~\ref{as:trust}, every action executed at or
+  after the enforcement time $t_{\mathrm{e}}$ lies in
+  $\cA_{I_{\mathrm{new}}}(s_t)$, whatever proposal policy is in use.
+  \item \emph{Loosening updates.} If the update is loosening, every policy in
+  $\Pi_{I_{\mathrm{old}}}$ lies in $\Pi_{I_{\mathrm{new}}}$, the runtime gate
+  never overrides the old optimal policy, and
+  $V^*_{\mathrm{new}}\geq V^*_{\mathrm{old}}$.
+  \item \emph{Tightening updates.} If the update is tightening, value
+  iteration $V_{k+1}=T_{\mathrm{new}}V_k$ warm-started at
+  $V_0=V^*_{\mathrm{old}}$ satisfies
+  \begin{gather*}
+    V_0\geq V_1\geq\cdots\geq V_k\geq V^*_{\mathrm{new}},\\
+    \lVert V_k-V^*_{\mathrm{new}}\rVert_\infty\leq
+    \gamma^k\lVert V^*_{\mathrm{old}}-V^*_{\mathrm{new}}\rVert_\infty .
+  \end{gather*}
+  Every policy greedy with respect to $V_k$ over $\cA_{I_{\mathrm{new}}}$ is
+  admissible under the new rule and has value at least
+  $V^*_{\mathrm{new}}-2\gamma^{k+1}\lVert V^*_{\mathrm{old}}-V^*_{\mathrm{new}}
+  \rVert_\infty/(1-\gamma)$.
+  \item \emph{Stale proposals.} The stale policy~\eqref{eq:stale_policy} is
+  admissible under the new rule, but its loss relative to
+  $V^*_{\mathrm{new}}$ can approach $\gamma\Delta/(1-\gamma)$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(a) Apply Proposition~\ref{prop:enforcement} to the rule active at each
+boundary $t\geq t_{\mathrm{e}}$, which is $I_{\mathrm{new}}$ by atomic
+activation.
+
+(b) A policy supported on $\cA_{I_{\mathrm{old}}}(s)\subseteq
+\cA_{I_{\mathrm{new}}}(s)$ is supported on $\cA_{I_{\mathrm{new}}}(s)$, so the
+gate passes each of its actions unchanged. The value inequality holds because
+$V^*_{\mathrm{new}}$ maximizes over a larger policy class.
+
+(c) Maximizing over smaller sets gives $T_{\mathrm{new}}V\leq T_{\mathrm{old}}V$
+for every $V$, so $V_1=T_{\mathrm{new}}V^*_{\mathrm{old}}\leq
+T_{\mathrm{old}}V^*_{\mathrm{old}}=V_0$; monotonicity of $T_{\mathrm{new}}$
+then gives $V_{k+1}\leq V_k$ by induction. The same argument as in
+Lemma~\ref{lem:compiler_algebra}(c) gives $V^*_{\mathrm{old}}\geq
+V^*_{\mathrm{new}}$, and applying the monotone operator $k$ times gives
+$V_k=T_{\mathrm{new}}^kV_0\geq T_{\mathrm{new}}^kV^*_{\mathrm{new}}=
+V^*_{\mathrm{new}}$. The rate follows from Lemma~\ref{thm:contraction}, since
+$V_k-V^*_{\mathrm{new}}=T_{\mathrm{new}}^kV_0-T_{\mathrm{new}}^kV^*_{\mathrm{new}}$.
+A greedy policy maximizes over $\cA_{I_{\mathrm{new}}}(s)$, so it is
+admissible. The standard bound for greedy policies \cite{puterman1994}
+states that a policy greedy with respect to a value function within
+$\varepsilon$ of optimal loses at most $2\gamma\varepsilon/(1-\gamma)$; taking
+$\varepsilon=\gamma^k\lVert V^*_{\mathrm{old}}-V^*_{\mathrm{new}}\rVert_\infty$
+gives the stated bound.
+
+(d) Admissibility holds by construction. Theorem~\ref{thm:runtime_gap}(c) is
+the special case in which the old rule permits every available action, so
+that $Q^*_{\mathrm{old}}=Q_0^*$ and $\mu_{\mathrm{stale}}=\mu_{\mathrm{gate}}$.
+\end{proof}
+
+Part~(a) is the formal content of separating enforcement from optimization:
+compliance with the new rule begins at $t_{\mathrm{e}}$, after the activation
+and enforcement latencies of Equation~\eqref{eq:latency_decomposition}, and
+does not wait for the optimization latency. Part~(d) shows what is given up
+in the meantime: a stale proposal is compliant but can be nearly as poor as
+the runtime-only gate of Section~\ref{subsec:runtime_only}. Parts~(b)
+and~(c) describe what carries over in the two common cases. After loosening,
+the old policy remains compliant and needs no gate intervention. After
+tightening, replanning can resume from the old values, every intermediate
+value function is a certified upper bound on the new optimum, and the error
+shrinks from the distance between the old and new optima rather than from
+an arbitrary start; how much computation this saves depends on that distance
+(Section~\ref{sec:evaluation}). In the warehouse example, the wet-floor rule
+$I_2$ is at least as restrictive as $I_1$ (Example~\ref{ex:static}), so value
+iteration can resume from $V^*_{I_1}$ and decrease monotonically toward
+$V^*_{I_2}$. When the floor dries and the
+supervisor restores the proximity rule, the update $I_2\to I_1$ is loosening:
+the wet-floor policy stays compliant, and replanning only recovers the value
+of fast motion in empty aisles.
 
 % -----------------------------------------------------------------------
 \section{Solution Methods and Analysis}
 \label{sec:algorithms}
 % -----------------------------------------------------------------------
 
-ICMDP is compatible with standard restricted-action solution methods.
-Constraint-aware planning applies the compiled predicate throughout policy evaluation,
-improvement, Bellman backups, and learning targets: admissibility is evaluated
-at both current and hypothetical successor states. A final runtime filter
-independently enforces the active rule on the action actually executed.
-
-\subsection{Intent-Filtered Planning and Learning}
+The solution methods are inherited from restricted-action MDPs and action
+masking \cite{puterman1994,huang2022,lin2021actionconstrained}; this section
+records them for completeness and claims no new algorithm. What ICMDP adds is
+the source of the restriction: the mask is the compiled rule of
+Section~\ref{sec:llm}, evaluated at current and hypothetical successor states
+in every backup and learning target, while the gate of
+Algorithm~\ref{alg:gate} independently enforces the same rule version on the
+executed action.
 \label{subsec:planning}
-
-
-Planning and enforcement are complementary in the cloud example.
-Suppose an action at $s_0$ can lead to a future Sev1 state $s_1$. An
-unconstrained planner may value that action while assuming that
-$\operatorname{Deploy}$ will remain available at $s_1$. The runtime filter
-prevents deployment after $s_1$ is reached, but it does not correct the earlier
-valuation at $s_0$. Constraint-aware planning instead computes
-$V_I^*(s_0)$ using the future effective admissible set
-$\cA_I(s_1)$ and can prefer a trajectory with a better admissible
-continuation. Runtime filtering guarantees membership of the executed action;
-it does not by itself produce a policy optimal for the restricted problem.
-
-\begin{example}[Why runtime filtering alone is insufficient]
-\label{ex:runtime_only}
-Let $\gamma=0.9$. At $s_0$, action $\operatorname{Safe}$ yields reward $5$ and
-terminates, while $\operatorname{Risky}$ yields reward $0$ and transitions to a
-Sev1 state $s_1$. At $s_1$, $\operatorname{Deploy}$ yields reward $10$ and
-terminates but is prohibited; $\operatorname{Recover}$ is admissible, yields
-reward $1$, and terminates. An unconstrained planner computes
-\[
-  Q_{\mathrm{unconstrained}}(s_0,\operatorname{Risky})
-  =0.9(10)=9>5
-\]
-and therefore selects $\operatorname{Risky}$. If a runtime-only gate masks
-$\operatorname{Deploy}$ and reselects from the remaining admissible actions,
-$\operatorname{Recover}$ is the only admissible continuation, producing return
-$0.9(1)=0.9$. By contrast,
-a constraint-aware planner uses
-\[
-  V_I(s_1)=1,
-  \qquad
-  Q_I(s_0,\operatorname{Risky})=0.9<5,
-\]
-and selects $\operatorname{Safe}$. Planner-visible admissibility and final
-runtime enforcement are therefore complementary: the gate ensures local
-compliance, while the planner avoids upstream valuations that rely on
-prohibited future actions.
-\end{example}
 
 \paragraph{Value iteration.}
 Value iteration restricts the Bellman update~\eqref{eq:icmdp_bellman}:
@@ -1087,38 +1961,59 @@ Value iteration restricts the Bellman update~\eqref{eq:icmdp_bellman}:
 \end{equation}
 The restriction to $\cA_I(s)$ is a state-dependent action constraint applied
 before the Bellman backup \citep{huang2022,lin2021actionconstrained}.
-
-\paragraph{Policy iteration.}
-Policy evaluation is unchanged but applied to an admissible policy
-$\pi \in \Pi_I$. Define
-\[
-  Q^\pi(s,a)\coloneqq R(s,a)+\gamma\sum_{s'\in\cS}
-  \cP(s'\given s,a)V^\pi(s').
-\]
-Policy improvement selects a deterministic admissible decision rule,
-\begin{equation}
-  \mu_{k+1}(s) \in \argmax_{a \in \cA_I(s)} Q^{\pi_k}(s,a)
-  \quad \forall\, s \in \cS.
-\end{equation}
-The induced policy places unit mass on $\mu_{k+1}(s)$. For a directly specified
-admissible set, no Lagrangian relaxation is required; compliance with the
-effective admissible set follows by construction
-of $\Pi_I$.
+A cold start uses $V_0=0$; after an update from $I_{\mathrm{old}}$,
+Algorithm~\ref{alg:activation} warm-starts at $V_0=V^*_{I_{\mathrm{old}}}$,
+which by Theorem~\ref{thm:updates}(c) makes every iterate an upper bound on
+$V^*_{I}$ when the update is tightening. With the standard stopping rule
+$\lVert V_k-V_{k-1}\rVert_\infty\leq\epsilon(1-\gamma)/(2\gamma)$ for
+$\gamma\in(0,1)$, the decision rule greedy for $V_k$ over $\cA_I$ is
+$\epsilon$-optimal within $\Pi_I$ \cite{puterman1994}.
 
 \paragraph{Model-free learning.}
 In model-free settings, the effective admissible set $\cA_I(s)$ can be enforced
 through action masking in Q-learning and policy-gradient algorithms
 \citep{huang2022,lin2021actionconstrained}.
 Both the behavior policy used for exploration and
-the next-state bootstrap must be restricted to the admissible sets. For a
-sampled admissible action, the update is
-\begin{equation}
-  Q(s_t,a_t) \leftarrow Q(s_t,a_t) + \alpha\!\left[r_t
-    + \gamma \max_{a' \in \cA_I(s_{t+1})} Q(s_{t+1},a')
-    - Q(s_t,a_t)\right],
-  \quad a_t \in \cA_I(s_t),
-\end{equation}
-where $r_t$ is the realized one-step reward sample. For policy-gradient
+the next-state bootstrap must be restricted to the admissible sets.
+Algorithm~\ref{alg:qlearning} gives the tabular case: exploration samples only
+from the current-state set (line~\ref{line:q_explore}), the target maximizes only
+over the successor-state set (line~\ref{line:q_target}), and every executed
+action passes through the gate of Algorithm~\ref{alg:gate}. Consequently no
+excluded action is executed during training either, which a reward penalty
+cannot ensure (Section~\ref{subsec:results}).
+
+\begin{algorithm}[!t]
+\caption{Masked Q-learning}
+\label{alg:qlearning}
+\begin{algorithmic}[1]
+\Require active rule $I$; step sizes $\alpha_t$; exploration rate
+  $\epsilon$; episodes $N$
+\Ensure action values $Q$ on admissible pairs
+\State initialize $Q(s,a)$ for all $s\in\cS$, $a\in\cA$
+\For{$n=1,\dots,N$}
+  \State observe $s_0$; $t\gets0$
+  \While{the episode has not ended}
+    \If{$\cA_I(s_t)=\emptyset$}
+      \State invoke the fallback; \textbf{break}
+    \EndIf
+    \State with probability $\epsilon$, draw $a_t$ uniformly from
+      $\cA_I(s_t)$; \label{line:q_explore}
+    \Statex \hspace{\algorithmicindent}otherwise
+      $a_t\gets\argmax_{a\in\cA_I(s_t)}Q(s_t,a)$
+    \State execute $a_t$ through Algorithm~\ref{alg:gate}; observe $r_t$,
+      $s_{t+1}$
+    \State $y\gets r_t+\gamma\max_{a'\in\cA_I(s_{t+1})}Q(s_{t+1},a')$
+      \label{line:q_target}
+    \Statex \hspace{\algorithmicindent}($y\gets r_t$ if $s_{t+1}$ is terminal)
+    \State $Q(s_t,a_t)\gets Q(s_t,a_t)+\alpha_t\bigl(y-Q(s_t,a_t)\bigr)$
+    \State $t\gets t+1$
+  \EndWhile
+\EndFor
+\State \Return $Q$
+\end{algorithmic}
+\end{algorithm}
+
+For policy-gradient
 methods, masked logits $z_\theta(s,a)$ yield
 \begin{equation}
   \pi_\theta(a \given s) =
@@ -1130,7 +2025,7 @@ methods, masked logits $z_\theta(s,a)$ yield
   \end{cases}
   \label{eq:masked_policy}
 \end{equation}
-This is equivalent to setting inadmissible logits to $-\infty$ before the
+which is equivalent to setting inadmissible logits to $-\infty$ before the
 softmax and gives them zero executed-policy probability \citep{huang2022}. Thus the
 masked distribution is the executed or effective policy. Sampling for
 exploration uses the current-state mask, the bootstrap target uses the
@@ -1138,173 +2033,401 @@ successor-state mask, and policy-gradient log-probability and entropy terms are
 computed from the masked distribution during training as well as execution.
 
 Action masking preserves the standard restricted-action formulation;
-Proposition~\ref{thm:contraction} establishes convergence only for finite-model
+Lemma~\ref{thm:contraction} establishes convergence only for finite-model
 value iteration. No additional convergence guarantee is claimed here for
 Q-learning or policy-gradient methods under function approximation.
 
-\subsection{Computational Cost and Failure Modes}
-\label{subsec:analysis}
+% -----------------------------------------------------------------------
+\section{Evaluation}
+\label{sec:evaluation}
+% -----------------------------------------------------------------------
 
-\paragraph{Convergence and complexity.}
-Proposition~\ref{thm:contraction} gives convergence of
-\eqref{eq:intent_vk}. With an
-explicit transition model, the per-iteration backup cost is
-\[
-  O\!\left(\sum_{s\in\cS}\sum_{a\in\cA_I(s)}
-  |\operatorname{supp}\cP(\cdot\given s,a)|\right),
-\]
-plus the cost of evaluating or retrieving each admissible set. Small admissible
-sets reduce Bellman-backup work. The costs occur on three timescales: language
-parsing, validation, and compilation on the slow specification timescale;
-policy computation or adaptation on the medium planning timescale; and
-deterministic predicate evaluation, filtering, and logging on the fast
-enforcement timescale. Because the LLM is outside the fast loop, its latency
-affects instruction updates rather than every Bellman backup or action.
+This section evaluates the lifecycle downstream of the parser on a simulated
+instance of Example~\ref{ex:robot}. Some outputs are consequences of the
+theorems checked numerically (zero violations behind a correct gate, the
+warm-start bound); they verify the implementation, not the theory. Others
+measure sizes that no theorem predicts, such as the loss of the runtime-only
+gate or the throughput cost of robust enforcement, and are specific to this
+instance. The model is finite and known, so values and
+violation counts are computed exactly wherever possible; closed-loop
+quantities are Monte Carlo averages with fixed seeds, and zero violations in
+rollouts means zero observed. The implementation of the
+validator, compiler, static checks, runtime gate, and solvers, together with
+every experiment, is released with the paper.\footnote{Directory
+\texttt{sim/} of the paper repository; \texttt{python sim/run\_all.py}
+reproduces every table and figure in about 11 minutes on a laptop CPU.}
 
-\paragraph{Empty admissible sets.}
-If operational availability or compiled intent leaves
-$\cA_I(s) = \emptyset$ for some reachable
-$s$, then~\eqref{eq:icmdp_bellman} is undefined there (Definition
-\ref{def:feasibility}). Any implementation must therefore include a
-feasibility monitor that checks $\cA_I(s_t) \neq \emptyset$ before action
-selection and triggers a predefined safe fallback, termination, or user
-clarification when it fails, as described in Section~\ref{subsec:model}.
-When only local runtime feasibility is available rather than the global
-condition of Definition~\ref{def:feasibility}, current-state nonemptiness does
-not by itself establish a feasible continuation.
+\subsection{Simulated Warehouse Environment}
+\label{subsec:eval_env}
 
-\paragraph{Changing constraints.}
-Dynamic intent is non-stationary when the rule changes exogenously
-(Section~\ref{subsec:extensions}). The activation protocol in
-Section~\ref{subsec:update_protocol} enforces a validated replacement at the
-next action-selection boundary while planning adapts asynchronously. The
-resulting activation, enforcement, and optimization latencies are those defined
-in Section~\ref{subsec:extensions}; in particular, enforcement need not wait
-for optimization.
+The floor interior is a $15\times12$ grid of $0.5$~m cells, enclosed by a
+border of wall cells. A two-cell-wide shared
+aisle connects the pick station to the packing station; two shelving blocks,
+four cells deep, separate it from a perimeter corridor, whose route is ten
+cells longer and whose long legs are $2.5$~m from the aisle. One worker
+occupies one of the 18 central aisle cells; at each step the worker stays
+with probability $p_{\mathrm{stay}}=0.9$ (pickers mostly stand at a shelf) and
+otherwise moves to a uniformly chosen free neighboring cell. The robot uses
+the vocabulary of Example~\ref{ex:robot} without $\operatorname{Dock}$: a slow
+move covers one cell, a fast move covers up to three cells (falling one cell
+short with probability $0.1$, and stopping before an obstacle), and moves into
+walls or into the worker are unavailable. Every step costs $0.1$, a fast move
+a further $0.1$, and a delivery earns $10$, so $R\in[-0.2,9.9]$ and
+$\Delta=10.1$; the discount factor is $\gamma=0.95$. The state is the robot
+cell, worker cell, and load ($|\cS|=2700$, $|\cA|=11$). The fields exposed to
+the intent language are $\dhum$ (Euclidean distance in meters, computed
+without regard to shelving), $\operatorname{load}$, $\operatorname{zone}$, and
+$\operatorname{free}_d$, with availability declared as in
+Example~\ref{ex:static}.
 
-\paragraph{Parser errors.}
-The specification and enforcement failure modes are analyzed in
-Section~\ref{subsec:enforcement}; downstream planning cannot correct a parser
-that has produced the wrong validated rule.
+The parser $f_\phi$ is not simulated. Each instruction in
+Table~\ref{tab:static} is paired with the raw structured output a parser would
+emit, and that output passes through the actual validator $v_x$ and compiler
+$c$. Parser accuracy is a separate question (Assumption~\ref{as:spec}) that
+these experiments do not address; the results are conditional on a correct
+structured specification.
+If the gate finds an empty admissible set, the simulation ends the episode in
+the external hold of Section~\ref{subsec:model} rather than executing a
+modeled action; this never occurred in the reported experiments.
 
-\subsection{Planned Evaluation}
+\subsection{Methods and Metrics}
 \label{subsec:planned_evaluation}
 
-A future reproducible simulated cloud-control ICMDP evaluation will compare
-(i) unconstrained planning, (ii) finite reward penalties, (iii) a zero-budget
-CMDP using the same compiled intent exclusion, (iv) runtime filtering only,
-(v) constraint-aware planning without the final runtime gate, and (vi) combined
-constraint-aware planning and runtime enforcement. The evaluation will report
-policy return, action-level violation rate, infeasibility frequency, exact
-specification or predicate accuracy where ground truth is available, parser
-over- and under-restriction rates, clarification frequency, activation latency,
-enforcement latency, instruction-to-enforcement latency, optimization latency,
-runtime-filter overhead, and audit completeness. It will
-include clean, ambiguous, and deliberately perturbed instructions and the
-mid-execution deployment-freeze update. No empirical results are claimed here.
+Unless stated otherwise, the active rule is $\Iprox$. We compare
+(i) the unconstrained optimal policy; (ii) the optimal policy of the
+penalized MDP of Section~\ref{subsec:penalty} for $\lambda\in\{1,10\}$;
+(iii) a zero-budget CMDP solved as an occupancy-measure linear program with
+cost $C_I$ (Proposition~\ref{prop:cmdp_encoding}); (iv) the runtime-only gate
+$\mu_{\mathrm{gate}}$ of~\eqref{eq:gate_policy}; (v) the ICMDP policy from
+value iteration~\eqref{eq:intent_vk} without a gate; and (vi) the same policy behind
+Algorithm~\ref{alg:gate}. For each we report the exact discounted return
+$V(\rho)$ from the start distribution $\rho$ (robot at the pick station,
+worker uniform), the exact expected discounted number of excluded actions
+$C(\rho)=\E[\sum_t\gamma^t C_I(s_t,a_t)]$, and, from 200 rollouts of 500
+decisions, the fraction of decisions that execute an excluded action,
+deliveries per 1000 decisions, and the fraction of decisions at which the gate
+overrides the proposal. Parenthesized values are 95\% confidence half-widths.
+
+\subsection{Results}
+\label{subsec:results}
+
+\begin{table}[!t]
+\centering
+\caption{Warehouse task under $\Iprox$ with exact observation.}
+\label{tab:baselines}
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Method & $V(\rho)$ & $C(\rho)$ & Excl.\ (\%) & Deliv. & Overr.\ (\%) \\
+\midrule
+(i) Unconstrained      & 10.19 & 7.09 & 37.1 (0.1) & 70.9 (0.3) & -- \\
+(ii) Penalty $\lambda=1$  & 6.85 & 0.80 & 3.5 (0.1) & 49.3 (0.3) & -- \\
+(ii) Penalty $\lambda=10$ & 5.96 & 0 & 0 & 46.0 (0.2) & -- \\
+(iii) Zero-budget CMDP    & 5.96 & 0 & 0 & 46.0 (0.2) & -- \\
+(iv) Runtime gate only    & 5.26 & 0 & 0 & 42.0 (0.4) & 58.3 \\
+(v) ICMDP, no gate        & 5.96 & 0 & 0 & 46.0 (0.2) & -- \\
+(vi) ICMDP + gate         & 5.96 & 0 & 0 & 46.0 (0.2) & 0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Baselines}
+Table~\ref{tab:baselines} gives the comparison. The unconstrained policy moves
+fast near the worker on 37\% of decisions, and a small penalty ($\lambda=1$)
+still leaves 3.5\%. Methods (iii), (v), and (vi) attain the same value
+$V_I^*(\rho)=5.963$; the zero-budget linear program matches it to
+$10^{-11}$, as Proposition~\ref{prop:cmdp_encoding} predicts.
+ The runtime-only gate is
+compliant but loses 11.8\% of the optimal value and 9\% of deliveries, and it
+overrides 58\% of the unconstrained proposals. Under exact observation the
+final gate never overrides the ICMDP policy, so (v) and (vi) coincide; the gate
+matters when the planner's state or rule is wrong, as the perception and
+update experiments below show.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig_penalty.pdf}
+\caption{Penalized MDP versus the penalty weight $\lambda$: (a) expected
+discounted number of excluded actions and (b) return of the penalized optimal
+policy. The dotted vertical line is the sufficient threshold
+$\Delta/(1-\gamma)=202$ of Theorem~\ref{thm:penalty}(a); the dashed horizontal
+line is $V_I^*(\rho)$.}
+\label{fig:penalty}
+\end{figure}
+
+\paragraph{Penalties (Theorem~\ref{thm:penalty})}
+Figure~\ref{fig:penalty} sweeps $\lambda$ over a logarithmic grid. Excluded
+actions decrease with $\lambda$. The first grid value at which the penalized
+optimum takes no excluded action, both from $\rho$ and in every state, is
+$\lambda=1.44$; from there on it coincides with the ICMDP optimum. A grid
+search brackets but does not locate the exact threshold, which lies between
+$1.04$ and $1.44$, far below the sufficient bound
+$\Delta/(1-\gamma)=202$.
+ The
+compiled rule needs no such tuning.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig_gap.pdf}
+\caption{Optimal ICMDP value and value of the runtime-only gate as the worker
+becomes more stationary.}
+\label{fig:gap}
+\end{figure}
+
+\paragraph{Runtime-only enforcement (Theorem~\ref{thm:runtime_gap})}
+Figure~\ref{fig:gap} varies the worker's stay probability. The ICMDP planner
+reroutes along the perimeter when a stationary worker blocks fast passage
+through the aisle; the runtime-only gate, which values the aisle as if fast
+motion remained available, keeps entering it and is then slowed. The relative
+loss grows from 0.4\% for a constantly moving worker to 20.1\% at
+$p_{\mathrm{stay}}=0.98$. Part~(b) of the theorem is also confirmed: for the
+doorway rule of Table~\ref{tab:static}, which the unconstrained optimal policy
+never violates, $V^{\mathrm{gate}}=V_I^*=V_0^*$ to numerical precision.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig_updates.pdf}
+\caption{Versioned update from $\Iprox$ ($I_1$) to the wet-floor rule $I_2$.
+(a) Error of value iteration under $I_2$ started cold ($V_0=0$) and warm
+($V_0=V^*_{I_1}$), with the bound of Theorem~\ref{thm:updates}(c).
+(b) Fraction of decisions that violate the active rule over 300 rollouts; $I_2$
+is active on the shaded interval $[200,400)$, and the revised policy arrives 40
+decisions after each activation (dark band).}
+\label{fig:updates}
+\end{figure}
+
+\paragraph{Versioned updates (Theorem~\ref{thm:updates})}
+This experiment is a controlled demonstration of a rule change, not of the
+full activation protocol: the rule versions and proposal policies are
+prepared in advance and switched at fixed times, with a fixed 40-decision
+delay standing in for re-optimization. Concurrency, the instruction-arrival
+hold, and LLM latency are not simulated. Excluding the parser, validation,
+compilation, the feasibility check, and
+the classification of the wet-floor update as tightening ($I_2\preceq I_1$)
+take about $2$~ms; building the
+admissible sets over all states takes a further $9$~ms, and enforcement
+starts at the next decision. Figure~\ref{fig:updates}(a) shows replanning.
+The warm-started iterates decrease monotonically and stay above $V^*_{I_2}$
+at every iteration, and their error stays below the bound
+$\gamma^k\lVert V^*_{I_1}-V^*_{I_2}\rVert_\infty$. Here warm starting saves
+only 11\% of the iterations (304 against 343 to tolerance $10^{-6}$), because
+$V^*_{I_1}$ is only about twice as close to $V^*_{I_2}$ as the zero function.
+Its main benefit is that every intermediate value is a certified upper bound.
+ Figure~\ref{fig:updates}(b) separates
+enforcement from optimization. During the 40-decision optimization interval,
+the stale proposal executes a prohibited fast move on 31\% of decisions without
+the gate and on none with it. The gated stale policy is compliant but poor:
+its value is $-0.56$ against $V^*_{I_2}(\rho)=3.49$, which is the loss
+described in Theorem~\ref{thm:updates}(d).
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig_noise.pdf}
+\caption{Perception noise. The worker estimate is displaced with probability
+$0.5$ to another cell within the certified bound $e$ (Manhattan distance),
+and the certified set is every cell within $e$ of the estimate. (a) Fraction of decisions executing an
+excluded action (zero for both robust methods, whose lines coincide);
+(b) throughput. Bands are 95\% confidence intervals over 150
+rollouts.}
+\label{fig:noise}
+\end{figure}
+
+\paragraph{Perception noise (Proposition~\ref{prop:robust})}
+Figure~\ref{fig:noise} relaxes Assumption~\ref{as:obs} to
+Assumption~\ref{as:setobs}. Masking with the point estimate violates the rule
+on 2.1--5.0\% of decisions, increasing with the error bound. The robust gate
+of Algorithm~\ref{alg:gate} has no violations at any noise level, as part~(a)
+guarantees. Used alone in front of the exact-state ICMDP policy, however, it
+reduces throughput from 46 to 30 deliveries at $e=0.5$~m and to under 2 at
+$e\geq1.5$~m. That policy keeps proposing a route past the worker that the
+robust gate then rejects (it overrides 26--90\% of the proposals). We
+therefore also plan with robust sets: in each model state, the planner uses
+the robust admissible set of the ball of radius $e$ around the worker's cell,
+and the robust gate is kept. This again gives no observed violations and, in
+our runs, no overrides. It retains 41--45
+deliveries per 1000 decisions. This repeats the finding of
+Theorem~\ref{thm:runtime_gap} for perception: the uncertainty must be visible
+to the planner as well as to the gate. Two cautions apply. The certified set
+contains the true worker cell by construction, so the experiment illustrates
+Proposition~\ref{prop:robust} under its hypothesis; it says nothing about
+whether a real perception system can certify such sets. And robust planning
+here is a heuristic over a model indexed by the true worker cell, not a
+belief-state or POMDP solution.
+
+\begin{table}[!t]
+\centering
+\caption{Validation and static checks. An entry reports the outcome of the
+checks of Theorem~\ref{thm:static} under the domain invariant $\iota_0$
+(field bounds), $\iota_1$ ($\iota_0$ and some neighboring cell is free), or
+$\iota_2$ ($\iota_1$ and the worker is at least $2.5$~m from the doorway).
+``Empty'' counts model states with an empty admissible set.}
+\label{tab:static}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Instruction(s) & $\iota_0$ & $\iota_1$ & $\iota_2$ & Empty \\
+\midrule
+``no fast within 2 m'' ($\Iprox$) & ok & ok & ok & 0 \\
+``no fast closer than 6.5 ft''    & ok & ok & ok & 0 \\
+``floor is wet; no fast motion''  & ok & ok & ok & 0 \\
+``loaded: slow in the aisle''     & ok & ok & ok & 0 \\
+``do not move within 0.5 m''      & ok & ok & ok & 0 \\
+``never stop in a doorway''       & conflict & ok & ok & 0 \\
+``do not pick in packing area''   & vacuous & vacuous & vacuous & 0 \\
+$\Iprox$ + doorway + 0.5 m halt   & conflict & conflict & ok & 0 \\
+$\Iprox$ + halt + no wait within 0.5 m & conflict & conflict & conflict & 108 \\
+\midrule
+\multicolumn{5}{@{}l}{Rejected by $v_x$: unknown field (``avoid the loading dock''),}\\
+\multicolumn{5}{@{}l}{ungrounded unit (``two arm lengths''), obligation (``always return''),}\\
+\multicolumn{5}{@{}l}{omitted condition, nonnumeric distance, empty output.}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Static checks (Theorem~\ref{thm:static})}
+Table~\ref{tab:static} lists the instruction set. The validator rejects the
+six malformed outputs before compilation. With field bounds
+alone ($\iota_0$), the checks flag the doorway rule as infeasible; the witness
+is a robot boxed in on all four sides, which no reachable state realizes. This
+is the conservativeness noted after Theorem~\ref{thm:static}. Adding the true
+invariant that some neighboring cell is free ($\iota_1$) removes this false
+alarm. Adding the invariant that the worker never comes within $2.5$~m of the
+doorway ($\iota_2$) also clears the doorway conflict of
+Example~\ref{ex:static}. That combination has no empty admissible set in this
+model because its worker never reaches the doorway; it would be a real
+conflict on a floor where workers do. The last combination is flagged under
+every invariant. Its witness, a worker within $0.5$~m, matches the 108 model
+states whose admissible set is empty. No check flags an instruction that is
+feasible in the model once the true invariants are declared ($\iota_2$), and
+every infeasible combination is flagged under all three invariants, as
+soundness requires. The ``do not pick'' instruction is flagged as vacuous.
+The order $\preceq$ certifies the wet-floor rule as a tightening of $\Iprox$,
+and it shows that the unit-varied paraphrase ``closer than 6.5~ft''
+($\dhum<1.98$~m) is strictly weaker than $\Iprox$. The witness for this is
+$\dhum\in(1.98,2]$; the checks surface this subtle mismatch for the user to
+confirm. With exhaustive search over representative assignments (proof of
+Theorem~\ref{thm:static}(c)) and no SAT solver, a full report (feasibility,
+and vacuity and redundancy of every prohibition) takes at most 40~ms for the
+instructions in Table~\ref{tab:static}. The feasibility check takes at most
+17~ms on randomly generated specifications with up to 64 prohibitions.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig_qlearning.pdf}
+\caption{Tabular Q-learning ($\epsilon=0.1$, step size $0.2$, episodes of 50
+decisions from uniformly random states, mean over five seeds):
+(a) cumulative excluded actions executed during training; (b) exact return of
+the greedy policy from $\rho$, with the range over seeds shaded.}
+\label{fig:qlearning}
+\end{figure}
+
+\paragraph{Learning (Algorithm~\ref{alg:qlearning})}
+Figure~\ref{fig:qlearning} compares masked Q-learning with Q-learning on the
+original reward and on two penalized rewards, over $2\times10^6$ training
+decisions. The exact optimum for $\lambda=1$ violates the rule; the exact
+optimum for $\lambda=10$ was checked to take no excluded action in any state.
+Masked Q-learning executes no excluded action at any point of training, as
+its construction guarantees, and its greedy policy reaches $5.61$, or 94\% of
+$V_I^*(\rho)$. With $\lambda=1$, learning executes an excluded action on 4.9\%
+of training decisions and its final greedy policy still violates the rule
+($C(\rho)=0.91$), which is why its return of $6.52$ exceeds $V_I^*$. With
+$\lambda=10$, the final greedy policy is compliant and reaches $5.56$, yet
+$\epsilon$-greedy exploration still executes excluded actions on 2.1\% of
+training decisions in every seed. The unconstrained learner does so on 23\%.
+A penalty large enough for a compliant optimum therefore still does not keep
+exploration within the instruction; masking does. Five seeds give a first
+illustration, not a precise estimate of learning performance.
 
 % -----------------------------------------------------------------------
 \section{Discussion}
 \label{sec:discussion}
 % -----------------------------------------------------------------------
 
-\subsection{Relationship to CMDP, RLHF, and Action Masking}
+\subsection{What the Results Show}
 \label{subsec:relationship}
 
-Table~\ref{tab:comparison} summarizes the complementary representations.
-RLHF and CMDP objectives can optimize behavior within the effective admissible set
-$\cA_I(s)$, while action masking and shielding share ICMDP's per-step
-mechanism but usually rely on hand-written rules. In ICMDP, the admissibility
-function is parsed and compiled from language. Planning anticipates
-admissibility; runtime filtering enforces it at execution
-(Section~\ref{subsec:planning}).
+The theory and the simulation make one argument from several directions:
+a rule that excludes actions must be visible to the component that chooses
+among actions, not only to the component that executes them. A finite
+penalty reproduces a rule only above
+an instance-dependent threshold (Theorem~\ref{thm:penalty},
+Fig.~\ref{fig:penalty}), and it leaks excluded actions during learning even
+when its optimum is compliant ($\lambda=10$ in Fig.~\ref{fig:qlearning}). An expected-cost
+CMDP with zero budget is exact on reachable trajectories
+(Proposition~\ref{prop:cmdp_encoding}), but it hides the admissible set inside
+a linear program or a Lagrangian and is out of reach of full-support policies
+(Proposition~\ref{prop:full_support}). A runtime gate gives
+compliance without anticipation, and its loss grew to 20\% as workers became
+more stationary (Fig.~\ref{fig:gap}). The same pattern reappeared where the
+theory did not force it: when perception is uncertain, the robust gate alone
+starved the robot of deliveries, while planning with the same robust sets
+restored throughput (Fig.~\ref{fig:noise}). None of these effects needed a
+new solver: each follows from which components see the rule, and that
+placement is the design choice this paper contributes.
 
-\begin{table}[!t]
-  \centering
-  \caption{Representational comparison. Guarantees in every column are
-  conditional on the correctness of the corresponding learned or formal
-  specification and its implementation.}
-  \label{tab:comparison}
-  \small
-  \begin{tabular}{>{\raggedright\arraybackslash}p{2.5cm}
-                  >{\raggedright\arraybackslash}p{3.0cm}
-                  >{\raggedright\arraybackslash}p{3.0cm}
-                  >{\raggedright\arraybackslash}p{3.0cm}}
-    \toprule
-    Property & RLHF & CMDP & ICMDP \\
-    \midrule
-    Primary representation &
-      Learned preference reward &
-      Expected cumulative costs and thresholds &
-      Statewise admissible-action set \\
-    Enforcement point &
-      Reward optimization &
-      Policy-level feasibility constraint &
-      Action-selection filter \\
-    Exclusion guarantee &
-      None from the reward model alone &
-      Possible on induced trajectories with nonnegative violation cost and
-      zero budget &
-      Zero executed-policy mass on actions excluded by the active compiled
-      specification \\
-    \bottomrule
-  \end{tabular}
-\end{table}
+\subsection{Deployment Considerations for Robots}
+\label{subsec:deployment}
 
-\FloatBarrier
-\subsection{Scope and Limitations}
+Algorithm~\ref{alg:gate} contains no
+learned component and evaluates each condition once, so it can run inside a
+robot's deterministic control software, below the planner and the LLM. It
+complements, and does not replace, safety functions that a robot already has
+for collision avoidance and emergency stopping: the gate enforces
+\emph{instructed} restrictions, which can be stricter than or orthogonal to
+the safety envelope, and its guarantee is relative to the compiled rule.
+
+\subsection{Threats to Validity}
+\label{subsec:validity}
+
+The experiments use one simulated instance with a known tabular model, one
+worker, and an abstract action set. The floor plan was chosen so that the
+proximity rule affects the choice of route; on a floor where the rule rarely
+binds, Theorem~\ref{thm:runtime_gap}(b) predicts, and our doorway case
+confirms, that a runtime gate loses nothing. To gauge this dependence we
+re-solved six variants (a longer floor, shallower shelving,
+$\gamma\in\{0.9,0.98\}$, fast moves of two cells, and a moving worker). Every
+effect kept its direction, but its size varied. The runtime-only loss ranged
+from 1.8\% (fast moves of two cells, where speed matters less) to 15.8\%
+($\gamma=0.9$). The first grid penalty with a compliant optimum ranged from
+0.6 to 2.1, against guaranteed thresholds of 101 to 505. These are variations
+of one hand-designed model, so the results confirm the direction and
+mechanism of the formal statements rather than their magnitude in deployed
+systems; the 20\% loss and the 11\% throughput cost are instance-specific.
+The learning results use five seeds. Timings depend on hardware and on an
+unoptimized Python implementation. No physical robot is used. The LLM parser is not evaluated:
+specification accuracy, over- and under-restriction rates, and clarification
+frequency on clean, ambiguous, and perturbed phrasings require a separate
+study, which Assumption~\ref{as:spec} makes explicit.
+
+\subsection{Limitations}
 \label{subsec:guarantees}
 
-Given correctly specified $\cA_0$ and $I$, every policy in $\Pi_I$ assigns
-zero executed-policy probability to actions excluded by the active compiled
-specification, by construction
-(Section~\ref{subsec:model}), not by statistical estimation. This statement
-depends on four assumptions from
-Section~\ref{subsec:model}: the true state (or an exact sufficient statistic)
-is observed, $\cA_0$ correctly represents operational availability,
-$I$ is derived correctly from the user's instruction, and the
-ICMDP is globally intent-feasible.
+\paragraph{Interpretation (Assumption~\ref{as:spec}).} Enforcement of a
+compiled rule does not establish that the rule means what the user meant
+(Section~\ref{subsec:enforcement}); the static checks narrow, but do not
+close, this gap.
 
-For exogenous dynamic intent, the same statement is version-relative:
-after a validated rule $I_t$ is atomically activated, the executed policy
-assigns zero executed-policy probability to actions excluded by the active
-compiled specification---that is, actions outside
-$\cA_{I_t}(s)$---at subsequent
-action-selection boundaries. This version-relative claim assumes correct activation, state
-information, predicate evaluation, and filtering. It neither applies
-retroactively nor implies that a policy awaiting reoptimization is optimal for
-the revised effective admissible set.
+\paragraph{Expressiveness and observability.} The core language covers
+state-local prohibitions over a finite action vocabulary; obligations,
+deadlines, and continuous action arguments need state augmentation, an
+extended language, or discretization. Proposition~\ref{prop:robust} covers
+certified set-valued estimates only; uncertified beliefs would need a
+chance-constrained admissibility function $I(b)$.
 
-Each assumption may fail in practice:
+\paragraph{Availability during updates.} The hold-on-update protocol trades
+availability for assurance, and an LLM call delays each new instruction.
+A system that cannot pause needs an application-specific continuity policy,
+with correspondingly weaker claims about an instruction that has not yet been
+validated.
 
-\paragraph{Parsing errors.}
-Section~\ref{subsec:enforcement} distinguishes over- and under-specification
-and explains why enforcement of a compiled rule does not establish semantic
-agreement with user intent.
+\subsection{Future Directions}
+\label{subsec:future}
 
-\paragraph{Partial observability.} The present formulation assumes state
-observability. A belief-dependent
-admissibility function $I(b)$---conditioning intent on a belief state
-rather than the true state---is left for future work.
-
-\paragraph{Scalability.} The pipeline invokes an LLM when a new instruction or
-changed grounding requires parsing or re-validation
-(Section~\ref{subsec:extensions}). Model latency can delay such updates;
-caching and pre-compilation reduce repeated work but cannot eliminate the cost
-of interpreting a genuinely new instruction.
-
-\paragraph{Availability during updates.}
-The conservative hold-on-update protocol trades operational availability for
-assurance. A system requiring uninterrupted control may need an
-application-specific continuity policy, with correspondingly weaker claims
-about immediate compliance with an unresolved instruction.
-
-\paragraph{Absence of empirical evaluation.}
-The paper contains no quantitative comparison of policy performance, empirical
-solver study, or evaluation of noisy intent extraction. The formal results
-hold under their stated assumptions but do not establish performance in a
-deployed system. The cloud-operations scenario in Example~\ref{ex:cloud} is
-explanatory and has not been evaluated in a production control plane.
+Four directions follow: a parser study against gold-labeled specifications;
+chance-constrained admissibility for probabilistic beliefs; a temporal
+extension of the language compiled to monitor states, as in LTL-based robot
+systems \cite{wu2025selp,yang2024safetychip}; and admissibility for continuous
+actions and function approximation \cite{lin2021actionconstrained}.
 
 % -----------------------------------------------------------------------
 \section{Conclusion}
@@ -1312,32 +2435,32 @@ explanatory and has not been evaluated in a production control plane.
 % -----------------------------------------------------------------------
 
 This paper develops ICMDP as a formal interface between natural-language
-instructions and action admissibility in sequential decision making. Baseline
-operational availability is separated from user-imposed restriction, and their
-intersection defines the effective admissible set used by both planning and
-execution.
-The resulting model retains the standard discounted-MDP properties under fixed
-admissibility, while Proposition~\ref{prop:cmdp_encoding} locates its precise
-relationship to a zero-budget CMDP representation.
+instructions and action admissibility: baseline availability is separated
+from user-imposed restriction, and their intersection is used by both
+planning and execution. Theorems~\ref{thm:penalty} and~\ref{thm:runtime_gap} and
+Proposition~\ref{prop:full_support} show what is lost when the rule is
+approximated by a penalty, imposed as a zero-budget cost on full-support
+policies, or applied by a gate that repairs an unconstrained policy. In a
+simulated warehouse robot, starting from hand-written structured
+specifications, the repairing gate lost up to 20\% of the optimal value, the
+penalty that reproduced the rule depended on the instance, compliance after a
+rule change did not wait for replanning, and under uncertain perception the
+planner had to use the robust admissible sets to avoid stalling the robot.
 
-The central contribution is a validated and versioned
-language-to-admissibility lifecycle that connects semantic interpretation to
-control. Natural language is mapped to a validated typed specification; a
-deterministic compiler establishes an executable rule; the same rule is visible
-to planning over hypothetical states and enforced by the final runtime gate.
-The LLM remains outside the trusted boundary. Atomic version activation
-separates enforcement latency from optimization latency, allowing the new rule
-to govern execution before a proposal policy has been re-optimized. This
-separation also makes the guarantee and its boundary explicit: enforcement can
-provide hard exclusion under the active compiled rule, while specification
-correctness remains a distinct validation problem. Together, these elements
-provide a coherent basis for agents whose linguistic instructions must
-constrain both prospective reasoning and final action.
+The contribution is an architecture in which one typed, state-evaluable rule
+is shared across the lifecycle of an instruction: it is validated and
+compiled outside the LLM, used by the planner over hypothetical states,
+enforced by an independent gate, checked statically before activation, and
+replaced by version. Enforcement gives hard exclusion under the active
+compiled rule, given correct state information; whether the rule means what
+the user meant, and how the approach performs with a real parser, real
+perception, and a physical robot, remain open and are the next steps.
 
 % -----------------------------------------------------------------------
 %  Bibliography
 % -----------------------------------------------------------------------
-\bibliographystyle{plainnat}
+\bibliographystyle{IEEEtran}
+% \bibliographystyle{plainnat}
 \bibliography{references}
 
 \end{document}

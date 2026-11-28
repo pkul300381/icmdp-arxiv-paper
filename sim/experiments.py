@@ -1,0 +1,426 @@
+"""Experiments for paper Section VIII. Each function checks one result and
+writes a JSON file to sim/results/. Run all with:  python sim/run_all.py
+
+E1  baselines on the warehouse task (Table III)
+E2  penalty sweep and silent relaxation (Theorem V.1)
+E3  runtime-only gap versus worker behavior (Theorem V.5)
+E4  versioned updates: warm-started replanning and enforcement timing
+    (Theorem VI.2, Definition VI.1)
+E5  perception noise and robust enforcement (Proposition IV.6)
+E6  validation and static checks (Table IV, Theorem IV.4)
+E7  masked versus penalized Q-learning (Algorithm 3)
+"""
+from __future__ import annotations
+
+import json
+import time
+from pathlib import Path
+
+import numpy as np
+
+from icmdp import rules, solvers as S, spec
+from icmdp.runtime import Gate, Noise, Proposal, Version, rollout
+from icmdp.warehouse import ACTIONS, FAST, Warehouse
+
+RESULTS = Path(__file__).resolve().parent / "results"
+RESULTS.mkdir(exist_ok=True)
+DEFAULT = dict(p_stay=0.9)
+
+
+def save(name, obj):
+    path = RESULTS / f"{name}.json"
+    path.write_text(json.dumps(obj, indent=2, default=float))
+    print(f"wrote {path}")
+    return obj
+
+
+def compile_instr(env, *keys, version=0):
+    raw = [p for k in keys for p in rules.INSTRUCTIONS[k][1]]
+    g = spec.validate(raw, env.ctx)
+    return spec.compile_spec(g, env.ctx, version)
+
+
+def setup(**kw):
+    env = Warehouse(**{**DEFAULT, **kw})
+    rule = compile_instr(env, "prox")
+    M = env.mask(rule)
+    C = (env.A0 & ~M).astype(float)
+    return env, rule, M, C
+
+
+def exact_metrics(env, pi, C):
+    """Exact discounted return and discounted violation count from rho."""
+    return {"V": float(S.evaluate(env, pi) @ env.rho),
+            "Cviol": float(S.evaluate(env, pi, C) @ env.rho)}
+
+
+def mc_metrics(env, version, proposal, gate_mode, runs, T, seed, noise=Noise()):
+    gate = Gate(env, gate_mode)
+    rng = np.random.default_rng(seed)
+    out = {k: [] for k in ("viol_rate", "deliv_per_1000", "fast_rate",
+                           "override_rate", "fallback_rate", "return")}
+    for _ in range(runs):
+        tr = rollout(env, [version], [proposal], gate, T, rng, noise)
+        out["viol_rate"].append(tr.violation.mean())
+        out["deliv_per_1000"].append(1000 * tr.deliveries.sum() / T)
+        out["fast_rate"].append(tr.fast.mean())
+        out["override_rate"].append(tr.overridden.mean())
+        out["fallback_rate"].append(tr.fallback.mean())
+        out["return"].append(tr.discounted_return(env.gamma))
+    return {k: [float(np.mean(v)), float(np.std(v) / np.sqrt(len(v)))]
+            for k, v in out.items()}
+
+
+# ---------------------------------------------------------------------------
+def e1_baselines(runs=200, T=500, seed=1):
+    env, rule, M, C = setup()
+    ver = Version(0, rule, M)
+    # timings: median of `reps` repetitions on the same machine (see
+    # results/environment.json); the LP time is the HiGHS call only, the VI
+    # time is the whole of value iteration (Eq. 21) at eps = 1e-6
+    reps = 5
+    t_unc = []
+    for _ in range(reps):
+        t0 = time.perf_counter(); r0 = S.solve_exact(env, env.A0); t_unc.append(time.perf_counter() - t0)
+    t_vi = []
+    for _ in range(reps):
+        t0 = time.perf_counter(); rI = S.value_iteration(env, M, eps=1e-6); t_vi.append(time.perf_counter() - t0)
+    t_unc, t_vi = float(np.median(t_unc)), float(np.median(t_vi))
+    rI_exact = S.solve_exact(env, M)
+    rows = {}
+
+    def add(name, det_policy, Q, gate_mode, extra=None):
+        # exact value of the executed decision rule (gated if a gate is used)
+        executed = det_policy if gate_mode == "none" else _gated(det_policy, Q, M)
+        row = exact_metrics(env, S.one_hot(env, executed), C)
+        row.update(mc_metrics(env, ver, Proposal(0, det_policy, Q), gate_mode, runs, T, seed))
+        row.update(extra or {})
+        rows[name] = row
+
+    add("unconstrained", r0.policy, r0.Q, "none", {"solve_s": t_unc})
+    for lam in (1.0, 10.0):
+        rl = S.solve_exact(env, env.A0, R=env.R - lam * C)
+        add(f"penalty_{lam:g}", rl.policy, rl.Q, "none")
+    t_lp = []
+    for _ in range(reps):
+        pi_lp, v_lp, t, msg = S.cmdp_lp(env, C, 0.0); t_lp.append(t)
+    t_lp = float(np.median(t_lp))
+    det_lp = pi_lp.argmax(axis=1)
+    row = exact_metrics(env, pi_lp, C)
+    row.update(mc_metrics(env, ver, Proposal(0, det_lp, rI_exact.Q), "none", runs, T, seed))
+    row.update({"solve_s": t_lp, "lp_objective": v_lp, "lp_status": msg})
+    rows["cmdp_zero_budget"] = row
+    add("runtime_gate_only", r0.policy, r0.Q, "point")
+    add("icmdp_no_gate", rI.policy, rI.Q, "none", {"solve_s": t_vi, "iters": rI.iters})
+    add("icmdp_with_gate", rI.policy, rI.Q, "point")
+    info = {"S": env.S, "A": env.A, "gamma": env.gamma, "Rmax": env.Rmax,
+            "Rmin": env.Rmin, "excluded_pairs": int(C.sum()),
+            "V0_star": float(r0.V @ env.rho), "VI_star": float(rI_exact.V @ env.rho),
+            "runs": runs, "T": T, "timing_reps": reps,
+            "VI_gap_icmdp_vi": float(np.max(np.abs(rI.V - rI_exact.V))),
+            "VI_gap_lp": float(abs(v_lp - rI_exact.V @ env.rho))}
+    return save("e1_baselines", {"info": info, "rows": rows})
+
+
+def _gated(det_policy, Q, M):
+    """Deterministic decision rule executed by Algorithm 2 with exact state."""
+    out = det_policy.copy()
+    bad = ~M[np.arange(len(det_policy)), det_policy]
+    Qm = np.where(M, Q, -np.inf)
+    out[bad] = Qm[bad].argmax(axis=1)
+    return out
+
+
+# ---------------------------------------------------------------------------
+def e2_penalty(n=33):
+    env, rule, M, C = setup()
+    delta = env.Rmax - env.Rmin
+    thr = delta / (1 - env.gamma)
+    VI = float(S.solve_exact(env, M).V @ env.rho)
+    lams = np.concatenate([[0.0], np.logspace(-2, np.log10(2 * thr), n)])
+    pts = []
+    for lam in lams:
+        rl = S.solve_exact(env, env.A0, R=env.R - lam * C)
+        m = exact_metrics(env, S.one_hot(env, rl.policy), C)
+        m["excluded_freq"] = float(np.mean(C[np.arange(env.S), rl.policy][env.rho > 0]))
+        # global criterion: states (anywhere in S) where the optimum is excluded
+        m["excluded_states"] = int((C[np.arange(env.S), rl.policy] > 0).sum())
+        pts.append({"lambda": float(lam), **m})
+    # first grid value meeting each criterion (a grid search, not the exact
+    # threshold): zero discounted violations from rho, and no excluded
+    # action chosen in any state
+    lam_zero = next((p["lambda"] for p in pts if p["Cviol"] < 1e-9), None)
+    lam_glob = next((p["lambda"] for p in pts if p["excluded_states"] == 0), None)
+    return save("e2_penalty", {"delta": delta, "threshold": thr, "VI_star": VI,
+                               "points": pts, "lambda_first_zero": lam_zero,
+                               "lambda_first_global": lam_glob})
+
+
+# ---------------------------------------------------------------------------
+def e3_gap(p_values=(0.0, 0.25, 0.5, 0.7, 0.8, 0.9, 0.95, 0.98)):
+    pts = []
+    for p in p_values:
+        env, rule, M, C = setup(p_stay=p)
+        r0, rI = S.solve_exact(env, env.A0), S.solve_exact(env, M)
+        pg = S.gate_policy(r0.Q, M)
+        Vg = float(S.evaluate(env, S.one_hot(env, pg)) @ env.rho)
+        pts.append({"p_stay": p, "V0": float(r0.V @ env.rho),
+                    "VI": float(rI.V @ env.rho), "Vgate": Vg,
+                    "override_states": int((~M[np.arange(env.S), r0.policy]).sum())})
+    # Theorem V.5(b): a rule that never binds on the unconstrained optimum
+    env, _, _, _ = setup()
+    rule_d = compile_instr(env, "doorway")
+    Md = env.mask(rule_d)
+    r0, rI = S.solve_exact(env, env.A0), S.solve_exact(env, Md)
+    binds = int((~Md[np.arange(env.S), r0.policy]).sum())
+    Vg = float(S.evaluate(env, S.one_hot(env, S.gate_policy(r0.Q, Md))) @ env.rho)
+    harmless = {"rule": "doorway", "binding_states": binds, "V0": float(r0.V @ env.rho),
+                "VI": float(rI.V @ env.rho), "Vgate": Vg}
+    env, *_ = setup()
+    bound = env.gamma * (env.Rmax - env.Rmin) / (1 - env.gamma)
+    return save("e3_gap", {"points": pts, "harmless": harmless, "worst_case_bound": bound})
+
+
+# ---------------------------------------------------------------------------
+def e4_updates(runs=300, T=600, t_wet=200, t_dry=400, opt_latency=40, seed=3):
+    env, rule1, M1, _ = setup()
+    t0 = time.perf_counter()
+    rule2 = compile_instr(env, "wet", version=1)
+    ok, _ = spec.check_feasible(rule2.spec, env.ctx)
+    tight = spec.at_least_as_restrictive(rule2.spec, rule1.spec, env.ctx)
+    loose = spec.at_least_as_restrictive(rule1.spec, rule2.spec, env.ctx)
+    t_activate = time.perf_counter() - t0
+    t0 = time.perf_counter(); M2 = env.mask(rule2); t_mask = time.perf_counter() - t0
+    V1, V2 = S.solve_exact(env, M1), S.solve_exact(env, M2)
+    conv = {}
+    for name, Mn, Vold, Vnew in (("tighten", M2, V1, V2), ("loosen", M1, V2, V1)):
+        warm = S.value_iteration(env, Mn, V0=Vold.V, eps=1e-6, record=True)
+        cold = S.value_iteration(env, Mn, V0=None, eps=1e-6, record=True)
+        gap0 = float(np.max(np.abs(Vold.V - Vnew.V)))
+        err_w = [float(np.max(np.abs(v - Vnew.V))) for v in warm.trace]
+        err_c = [float(np.max(np.abs(v - Vnew.V))) for v in cold.trace]
+        diffs = np.diff(np.array(warm.trace), axis=0)
+        mono = (bool((diffs <= 1e-12).all()) if name == "tighten"
+                else bool((diffs >= -1e-12).all()))
+        above = bool(all((v >= Vnew.V - 1e-9).all() for v in warm.trace)) \
+            if name == "tighten" else bool(all((v <= Vnew.V + 1e-9).all() for v in warm.trace))
+        conv[name] = {"warm_iters": warm.iters, "cold_iters": cold.iters,
+                      "warm_s": warm.seconds, "cold_s": cold.seconds,
+                      "err_warm": err_w, "err_cold": err_c, "init_gap": gap0,
+                      "monotone": mono, "bound_side_ok": above,
+                      "bound": [gap0 * env.gamma ** k for k in range(len(err_w))]}
+    # stale proposal value (Theorem VI.2(d))
+    stale = S.gate_policy(V1.Q, M2)
+    V_stale = float(S.evaluate(env, S.one_hot(env, stale)) @ env.rho)
+    # closed-loop timeline: I1 -> I2 at t_wet, I2 -> I1 at t_dry; the revised
+    # proposal arrives opt_latency decisions after each activation.
+    versions = [Version(0, rule1, M1), Version(t_wet, rule2, M2), Version(t_dry, rule1, M1)]
+    props = [Proposal(0, V1.policy, V1.Q),
+             Proposal(t_wet + opt_latency, V2.policy, V2.Q),
+             Proposal(t_dry + opt_latency, V1.policy, V1.Q)]
+    series = {}
+    for mode in ("none", "point"):
+        gate = Gate(env, mode)
+        rng = np.random.default_rng(seed)
+        viol = np.zeros(T); fast = np.zeros(T); holds = 0
+        for _ in range(runs):
+            tr = rollout(env, versions, props, gate, T, rng)
+            viol += tr.violation; fast += tr.fast; holds += int(tr.fallback.sum())
+        series[mode] = {"viol": (viol / runs).tolist(), "fast": (fast / runs).tolist(),
+                        "holds": holds}
+    first_viol_after = {m: int(np.sum(np.array(series[m]["viol"][t_wet:]) > 0))
+                        for m in series}
+    return save("e4_updates", {
+        "activation_s": t_activate, "mask_build_s": t_mask,
+        "wet_feasible": ok, "wet_tightens_prox": tight, "prox_tightens_wet": loose,
+        "convergence": conv,
+        "V1": float(V1.V @ env.rho), "V2": float(V2.V @ env.rho), "V_stale": V_stale,
+        "timeline": {"T": T, "t_wet": t_wet, "t_dry": t_dry, "opt_latency": opt_latency,
+                     "runs": runs, "series": series,
+                     "steps_with_violation_after_update": first_viol_after}})
+
+
+# ---------------------------------------------------------------------------
+def robust_mask(env, rule, r):
+    """S x A mask of Kleene-robust admissible actions when the worker is known
+    only up to a Manhattan ball of radius r (planner-side robustification)."""
+    from icmdp.runtime import _ball
+    if r == 0:
+        return env.mask(rule)
+    M = np.zeros((env.S, env.A), dtype=bool)
+    cache = {}
+    for i, (rc, wc, ld) in enumerate(env.states):
+        key = (rc, wc, ld)
+        wset = frozenset(_ball(env, wc, r, rc))
+        names = rule.robust_admissible(env.valsets(rc, wset, ld))
+        for a in names:
+            M[i, ACTIONS.index(a)] = True
+        cache[key] = names
+    if not M.any(axis=1).all():
+        raise ValueError("robust mask has empty rows")
+    return M
+
+
+def e5_noise(radii=(0, 1, 2, 3, 4), p_err=0.5, runs=150, T=500, seed=5):
+    env, rule, M, C = setup()
+    ver = Version(0, rule, M)
+    rI = S.solve_exact(env, M)
+    prop = Proposal(0, rI.policy, rI.Q)
+    pts = []
+    for r in radii:
+        noise = Noise(radius=r, p_err=p_err if r > 0 else 0.0)
+        row = {"radius": r, "radius_m": r * env.cell_m}
+        for mode in ("point", "robust"):
+            row[mode] = mc_metrics(env, ver, prop, mode, runs, T, seed, noise)
+        # uncertainty-aware planning: plan with the robust admissible set of
+        # the radius-r ball around the true worker cell, then gate robustly
+        Mr = robust_mask(env, rule, r)
+        rr = S.solve_exact(env, Mr)
+        row["robust_planned"] = mc_metrics(env, ver, Proposal(0, rr.policy, rr.Q),
+                                           "robust", runs, T, seed, noise)
+        row["robust_planned"]["V_plan"] = float(rr.V @ env.rho)
+        pts.append(row)
+    # worked example from Section IV-E: estimate 2.3 m with bound 0.5 m
+    vals = {"dhum": {1.8, 2.3, 2.8}, "load": {True}, "zone": {"aisle"},
+            **{f"free_{d}": {True} for d in "NESW"}}
+    example = sorted(rule.robust_admissible(vals))
+    return save("e5_noise", {"p_err": p_err, "points": pts,
+                             "example_interval_admissible": example})
+
+
+# ---------------------------------------------------------------------------
+def _time(fn, reps=5):
+    best = np.inf
+    for _ in range(reps):
+        t0 = time.perf_counter(); out = fn(); best = min(best, time.perf_counter() - t0)
+    return out, best
+
+
+def invariant_levels(env):
+    """Domain invariants iota_x of increasing strength. Each holds in every
+    state of the model, so the static checks stay sound under each; stronger
+    invariants make them less conservative (Theorem IV.4(b))."""
+    from dataclasses import replace
+    base = env.ctx.iota
+    some_free = spec.Or(*[spec.Atom(f"free_{d}", "==", True) for d in "NESW"])
+    far_doorway = spec.Or(spec.Not(spec.Atom("zone", "==", "doorway")),
+                          spec.Atom("dhum", ">=", 2.5))
+    levels = {"bounds": base,
+              "bounds+free": spec.And(base, some_free),
+              "bounds+free+doorway": spec.And(base, some_free, far_doorway)}
+    ctxs = {k: replace(env.ctx, iota=v) for k, v in levels.items()}
+    # sanity: every invariant holds on every modeled state
+    for k, c in ctxs.items():
+        assert all(spec.evaluate(c.iota, f) for f in env.F), k
+    return ctxs
+
+
+def e6_static(seed=6):
+    env, rule, M, C = setup()
+    ctxs = invariant_levels(env)
+    ctx = ctxs["bounds+free+doorway"]
+    single = {}
+    for key, (text, raw) in rules.INSTRUCTIONS.items():
+        try:
+            g = spec.validate(raw, ctx)
+        except spec.ValidationError as e:
+            single[key] = {"text": text, "valid": False, "error": str(e)}
+            continue
+        entry = {"text": text, "valid": True, "m": len(g)}
+        for lvl, c in ctxs.items():
+            rep, secs = _time(lambda: spec.static_report(g, c))
+            entry[lvl] = {"feasible": rep["feasible"], "witness": rep["witness"],
+                          "vacuous": bool(rep["vacuous"]),
+                          "redundant": bool(rep["redundant"]), "ms": 1e3 * secs}
+        single[key] = entry
+    combos = {}
+    no_wait_near = [{"type": "prohibit", "actions": ["Wait"],
+                     "when": {"atom": {"field": "dhum", "op": "<=", "value": 0.5, "unit": "m"}}}]
+    for name, raw in {
+        "prox+doorway+halt": (rules.INSTRUCTIONS["prox"][1] + rules.INSTRUCTIONS["doorway"][1]
+                              + rules.INSTRUCTIONS["halt"][1]),
+        "prox+halt+no_wait_near": (rules.INSTRUCTIONS["prox"][1] + rules.INSTRUCTIONS["halt"][1]
+                                   + no_wait_near),
+        "prox+wet+load_aisle": (rules.INSTRUCTIONS["prox"][1] + rules.INSTRUCTIONS["wet"][1]
+                                + rules.INSTRUCTIONS["load_aisle"][1]),
+    }.items():
+        g = spec.validate(raw, ctx)
+        Mx = env.mask(spec.compile_spec(g, ctx))
+        entry = {"m": len(g), "empty_model_states": int((~Mx.any(axis=1)).sum())}
+        for lvl, c in ctxs.items():
+            rep, secs = _time(lambda: spec.static_report(g, c))
+            entry[lvl] = {"feasible": rep["feasible"], "witness": rep["witness"],
+                          "redundant_idx": rep["redundant"], "ms": 1e3 * secs}
+        combos[name] = entry
+    order = {}
+    for a, b in (("wet", "prox"), ("prox", "wet"), ("prox", "prox_ft"),
+                 ("prox_ft", "prox"), ("load_aisle", "prox"), ("prox", "load_aisle")):
+        ga = spec.validate(rules.INSTRUCTIONS[a][1], ctx)
+        gb = spec.validate(rules.INSTRUCTIONS[b][1], ctx)
+        order[f"{a} <= {b}"] = spec.at_least_as_restrictive(ga, gb, ctx)
+    # scaling with the number of prohibitions (random conjunctions of atoms)
+    rng = np.random.default_rng(seed)
+    atoms = ([spec.Atom("dhum", op, float(c)) for op in ("<=", ">") for c in (0.5, 1, 2, 3, 5)]
+             + [spec.Atom("load", "==", v) for v in (True, False)]
+             + [spec.Atom("zone", "==", z) for z in ctx.schema["zone"][1]]
+             + [spec.Atom(f"free_{d}", "==", False) for d in "NESW"])
+    scale = []
+    for m in (1, 2, 4, 8, 16, 32, 64):
+        times, feas = [], 0
+        for _ in range(10):
+            g = tuple(spec.Prohibit(ACTIONS[rng.integers(len(ACTIONS))],
+                                    spec.And(*[atoms[i] for i in rng.choice(len(atoms), rng.integers(1, 4), replace=False)]))
+                      for _ in range(m))
+            (ok, _), secs = _time(lambda: spec.check_feasible(g, ctx), reps=1)
+            times.append(secs); feas += ok
+        scale.append({"m": m, "median_ms": 1e3 * float(np.median(times)),
+                      "max_ms": 1e3 * float(np.max(times)), "feasible_frac": feas / 10})
+    return save("e6_static", {"single": single, "combos": combos, "order": order,
+                              "scaling": scale})
+
+
+# ---------------------------------------------------------------------------
+def e7_qlearning(steps=2_000_000, seeds=(0, 1, 2, 3, 4), every=50_000, lams=(1.0, 10.0),
+                 q0=0.0, alpha=0.2, horizon=50):
+    """Masked versus penalized Q-learning. Two penalties: lambda = 1, whose
+    exact optimum violates the rule, and lambda = 10, whose exact optimum is
+    verified to choose no excluded action in any state. The second isolates
+    leakage during exploration from leakage at the optimum."""
+    env, rule, M, C = setup()
+    VI = float(S.solve_exact(env, M).V @ env.rho)
+    optimum = {}
+    for lam in lams:
+        rl = S.solve_exact(env, env.A0, R=env.R - lam * C)
+        optimum[f"{lam:g}"] = {
+            "excluded_states": int((C[np.arange(env.S), rl.policy] > 0).sum()),
+            "Cviol": float(S.evaluate(env, S.one_hot(env, rl.policy), C) @ env.rho)}
+    out = {"VI_star": VI, "steps": steps, "every": every, "lambdas": list(lams),
+           "penalty_optimum": optimum, "seeds": list(seeds), "q0": q0,
+           "alpha": alpha, "horizon": horizon, "eps": 0.1, "exploring_starts": True,
+           "variants": {}}
+    variants = [("masked", M, env.R)]
+    variants += [(f"penalty_{lam:g}", env.A0, env.R - lam * C) for lam in lams]
+    variants += [("unconstrained", env.A0, env.R)]
+    for name, mask, R in variants:
+        runs = []
+        for sd in seeds:
+            rng = np.random.default_rng(sd)
+
+            def ev(Q, mask=mask):
+                pol = np.where(mask, Q, -np.inf).argmax(axis=1)
+                pi = S.one_hot(env, pol)
+                return exact_metrics(env, pi, C)
+            t0 = time.perf_counter()
+            Q, viol, cps = S.q_learning(env, mask, steps, rng, R=R, cost=C,
+                                        eval_every=every, eval_fn=ev, q0=q0,
+                                        alpha=alpha, horizon=horizon, exploring_starts=True)
+            runs.append({"cum_viol": viol[every - 1::every].tolist(),
+                         "checkpoints": [(t, m["V"], m["Cviol"]) for t, m in cps],
+                         "seconds": time.perf_counter() - t0})
+            print(name, sd, "done", flush=True)
+        out["variants"][name] = runs
+    return save("e7_qlearning", out)
+
+
+ALL = {"e1": e1_baselines, "e2": e2_penalty, "e3": e3_gap, "e4": e4_updates,
+       "e5": e5_noise, "e6": e6_static, "e7": e7_qlearning}
