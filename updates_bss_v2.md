@@ -380,6 +380,8 @@ Related work (each checked against its proceedings page)
 18. Added Yang et al. NeurIPS 2021 and Lou et al. AAMAS 2024 (text plus a Table I row), Jansen et al. CONCUR 2020, Carr et al. AAAI 2023, Zhao et al. IJCAI 2023, Ren et al. (KnowNo) CoRL 2023, Liu et al. (Lang2LTL) CoRL 2023, Cosler et al. (nl2spec) CAV 2023, Stooke et al. ICML 2020.
 
 Result
+19a. Theory-versus-results check (sim/check_theory.py, new): every statement verified state by state on the instance, all OK. Theorem V.1(a): 86 excluded states at lambda*/2, none just above lambda*, V_lambda = V_I* to 1e-13 above it. V.2: LP value equals V_I*(rho). V.4: a uniform full-support policy has discounted cost 1.73 > 0. V.5: V_gate <= V_I* in every state; largest state loss 4.58 (default), 9.73 (p_stay 0.98), all far below 192; the proof's intermediate inequality holds in every state. Lemma IV.2(c) and Theorem IV.4: wet <= prox gives nested masks and ordered values; "closer than 6.5 ft" is strictly weaker on the model. VI.2(b): the wet-floor policy is never overridden after loosening. VI.2(c): warm iterates stay above V*_new; greedy losses (2.85, 3e-3, 0 at k = 5, 20, 60) are within the bound. VI.2(d): largest stale loss 10.73 within the bound. Static checks agree with the model's empty-state counts.
+19b. Fixes from the check: Fig. 2 caption cited the 202 threshold as Theorem V.1(a); it is part (b). Fig. 2 now also marks lambda* (solid line). The runtime-gate results now state that the largest state loss (4.58) is far below the worst case 192, as the penalty paragraph already does for lambda*.
 19. 19 pages (was 18). Build has no errors, undefined references or overfull boxes; pages checked visually for gaps.
 
 TBD

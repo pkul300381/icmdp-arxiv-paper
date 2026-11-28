@@ -75,14 +75,20 @@ def fig_penalty():
     ax.set_xlabel(r"penalty weight $\lambda$")
     ax.set_ylabel("disc. violations")
     ref(ax, x=d["threshold"])
-    ax.text(d["threshold"] * 0.8, ax.get_ylim()[1] * 0.92, r"$\Delta/(1-\gamma)$",
-            ha="right", va="top", fontsize=7, color=MUTED)
+    ax.text(d["threshold"] * 0.8, ax.get_ylim()[1] * 0.5, r"$\Delta/(1-\gamma)$",
+            ha="right", va="center", fontsize=7, color=MUTED)
+    if "lambda_critical" in d:
+        ax.axvline(d["lambda_critical"], color=INK, lw=0.8)
+        ax.text(d["lambda_critical"] * 1.25, ax.get_ylim()[1] * 0.92, r"$\lambda_I^*$",
+                ha="left", va="top", fontsize=7, color=INK)
     panel_label(ax, "(a)")
     ax = axs[1]
     line(ax, lam, [p["V"] for p in pts], "penalty", "penalized optimum", every=3)
     ref(ax, y=d["VI_star"])
     ax.text(lam[0], d["VI_star"] + 0.15, r"$V_I^*$", va="bottom", fontsize=7, color=MUTED)
     ref(ax, x=d["threshold"])
+    if "lambda_critical" in d:
+        ax.axvline(d["lambda_critical"], color=INK, lw=0.8)
     ax.set_xscale("log")
     ax.set_xlabel(r"penalty weight $\lambda$")
     ax.set_ylabel(r"return $V(\rho)$")

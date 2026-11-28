@@ -26,6 +26,7 @@ as of 2026-11-24. All numbered statements share one counter per section.
     python sim/run_all.py            # all experiments (about 12-20 minutes), then figures
     python sim/run_all.py e1 e5      # selected experiments, then figures
     python sim/run_all.py --plots    # figures only, from sim/results/*.json
+    python sim/check_theory.py       # checks every formal statement state by state (about 1 minute)
 
 Results are written to `sim/results/*.json` and figures to `figures/*.pdf`;
 `main.tex` includes the figures. Most of the run time is E7 (10 to 18 minutes,

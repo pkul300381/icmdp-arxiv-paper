@@ -2231,9 +2231,10 @@ update experiments below show.
 \includegraphics[width=\columnwidth]{figures/fig_penalty.pdf}
 \caption{Penalized MDP versus the penalty weight $\lambda$: (a) expected
 discounted number of excluded actions and (b) return of the penalized optimal
-policy. The dotted vertical line is the sufficient threshold
-$\Delta/(1-\gamma)=202$ of Theorem~\ref{thm:penalty}(a); the dashed horizontal
-line is $V_I^*(\rho)$.}
+policy. The solid vertical line is the critical penalty
+$\lambda_I^*=1.26$ of Theorem~\ref{thm:penalty}(a), the dotted one the
+worst-case threshold $\Delta/(1-\gamma)=202$ of Theorem~\ref{thm:penalty}(b);
+the dashed horizontal line is $V_I^*(\rho)$.}
 \label{fig:penalty}
 \end{figure}
 
@@ -2262,7 +2263,11 @@ reroutes along the perimeter when a stationary worker blocks fast passage
 through the aisle; the runtime-only gate, which values the aisle as if fast
 motion remained available, keeps entering it and is then slowed. The relative
 loss grows from 0.4\% for a constantly moving worker to 20.1\% at
-$p_{\mathrm{stay}}=0.98$. Part~(b) of the theorem is also confirmed: for the
+$p_{\mathrm{stay}}=0.98$. In absolute terms the largest loss over all states
+at the default setting is 4.58, against the worst case
+$\gamma\Delta/(1-\gamma)=192$ of part~(c): that bound is sharp over instances,
+not tight on a given one, just as the penalty bound is 160 times
+$\lambda_I^*$ here. Part~(b) of the theorem is also confirmed: for the
 doorway rule of Table~\ref{tab:static}, which the unconstrained optimal policy
 never violates, $V^{\mathrm{gate}}=V_I^*=V_0^*$ to numerical precision.
 
