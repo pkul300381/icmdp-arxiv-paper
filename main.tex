@@ -251,7 +251,7 @@ learned, expected-cost signal rather than a symbolic rule that can be
 checked or enforced. More closely related work translates language into
 explicit decision artifacts.
 Chua et al.~\cite{chua2025nlconstraints} infer reward and constraint functions and place
-them in a CMDP for language agents. Je-Gal et al.~\cite{jegal2025alamp} use a staged LLM
+them in a CMDP for language agents. Je-Gal et al.~\cite{jegal2025alamp} (A-LAMP) use a staged LLM
 pipeline to generate an MDP environment and trained policy from a free-form
 task description. Winston et al.~\cite{winston2026solver} translate natural-language
 tool-use policies into SMT constraints and intercept proposed tool calls at
@@ -284,8 +284,8 @@ of Section~\ref{subsec:parsing} cannot express.
 \begin{table*}[!t]
 \centering
 \caption{Positioning relative to the closest constraint and
-language-to-policy pipelines. The planning/learning column records
-whether the restriction can be incorporated before final execution.}
+language-to-policy pipelines. The fourth column records whether the
+restriction is used before execution, in planning or learning.}
 \label{tab:related_positioning}
 
 \scriptsize
@@ -675,8 +675,9 @@ that the Bellman operator is well defined over the full state space.
 \begin{definition}[Forward Feasibility]
 \label{def:forward_feasibility}
 A state $s$ is \emph{forward-feasible} under compiled rule $I$ if there exists
-a policy supported on $\cA_I$ such that, starting from $s$, every subsequently
-reached state $s_t$ satisfies $\cA_I(s_t)\neq\emptyset$ almost surely. The
+a policy supported on $\cA_I$ such that, started from $s_0=s$, every state
+$s_t$, $t\geq0$, that it reaches satisfies $\cA_I(s_t)\neq\emptyset$ almost
+surely. The
 condition can be checked exactly only when a transition model and a tractable
 reachability or viability method are available; otherwise the runtime monitor
 establishes current-state nonemptiness but not the existence of a feasible
@@ -807,8 +808,9 @@ training either. For policy gradients, the masked softmax
 \end{equation}
 is the executed policy, and its log-probabilities and entropy are computed
 from the masked distribution in training as well as execution
-\cite{huang2022}. No convergence guarantee beyond Lemma~\ref{thm:contraction}
-is claimed for learning under function approximation.
+\cite{huang2022}. Lemma~\ref{thm:contraction} covers exact value iteration
+on a known finite model; no convergence guarantee is claimed for masked
+learning, tabular or with function approximation.
 
 \section[Language-to-Admissibility Compilation and Enforcement]
 {Language-to-Admissibility Compilation\\and Enforcement}
