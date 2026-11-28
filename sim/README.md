@@ -23,13 +23,13 @@ as of 2026-11-24. All numbered statements share one counter per section.
 ## Run
 
     pip install -r sim/requirements.txt
-    python sim/run_all.py            # all experiments (about 11 minutes), then figures
+    python sim/run_all.py            # all experiments (about 12-20 minutes), then figures
     python sim/run_all.py e1 e5      # selected experiments, then figures
     python sim/run_all.py --plots    # figures only, from sim/results/*.json
 
 Results are written to `sim/results/*.json` and figures to `figures/*.pdf`;
-`main.tex` includes the figures. Most of the run time is E7 (about 10 of the
-11 minutes).
+`main.tex` includes the figures. Most of the run time is E7 (10 to 18 minutes,
+depending on what else the machine is doing).
 
 ## Code layout
 
@@ -141,14 +141,16 @@ six methods are compared:
 
 ### E2: penalty sweep (Fig. 2, Theorem V.1)
 
-- **Result.** The first grid value at which the penalized optimum takes no
-  excluded action, both from rho and in every state, is lambda = 1.44; from
-  there on it matches the ICMDP optimum. The previous grid value is 1.04, so
-  the exact threshold lies in (1.04, 1.44]. The proven sufficient threshold
-  is Delta/(1-gamma) = 202.
-- **Meaning.** The threshold is a worst-case guarantee. The smallest penalty
-  that works depends on the instance and is only known after solving. Below
-  it, the instruction is relaxed silently.
+- **Critical penalty.** `critical_penalty` computes lambda* = max over
+  excluded available pairs of [Q_I*(s,a) - V_I*(s)]^+ (Theorem V.1(a)):
+  1.2586. Solving the penalized MDP at lambda* -/+ 1e-6 gives one excluded
+  state just below and none just above.
+- **Grid.** The first grid value with a compliant optimum is 1.44, and the
+  worst-case bound is Delta/(1-gamma) = 202 (Theorem V.1(b)), 160 times
+  larger than lambda*.
+- **Meaning.** Below lambda* the instruction is relaxed silently. A
+  sufficient penalty can be set from Delta and gamma alone; a smaller one
+  needs information about V_I*.
 
 ### E3: runtime-only gap (Fig. 3, Theorem V.5)
 
@@ -161,7 +163,10 @@ six methods are compared:
   optimal path, and there V_gate = V_I* = V_0* exactly. This is part (b) of
   the theorem.
 
-### E4: versioned update (Fig. 4, Theorem VI.2)
+### E4: versioned update, scheduled switch (Fig. 4(a), Theorem VI.2)
+
+Fig. 4(a) comes from this experiment; Fig. 4(b) and Table IV come from E9,
+which replaces the scheduled timeline below in the paper.
 
 The update is from I_prox to the wet-floor rule ("no fast motion anywhere").
 
@@ -185,7 +190,9 @@ The update is from I_prox to the wet-floor rule ("no fast motion anywhere").
   interval, the stale policy executes a prohibited fast move on 31% of
   decisions without the gate, and on none with it.
 - **Cost of the stale policy.** Behind the gate it is compliant but poor:
-  -0.56 against V*_new = 3.49. This is part (d) of the theorem.
+  -0.56 against V*_new = 3.49, both evaluated exactly from rho (not from the
+  states reached at the switch; E9 reports those). This is part (d) of the
+  theorem.
 
 ### E5: perception noise (Fig. 5, Proposition IV.6)
 
@@ -204,19 +211,26 @@ The update is from I_prox to the wet-floor rule ("no fast motion anywhere").
 - **Both robust variants** have zero violations at every noise level.
 - **The robust gate alone** overrides 26-90% of the proposals, because the
   exact-state policy keeps proposing a route past the worker.
-- **Robust planning.** Planning with the robust admissible sets as well (in
-  `experiments.robust_mask`) removes the overrides and the throughput
-  collapse.
-- **Meaning.** This is the planner-versus-gate argument of Theorem V.5,
-  applied to perception: the uncertainty must be visible to the planner too.
-  It is the strongest new finding of the study.
+- **Blocked moves.** The point-estimate mask admits a move into the worker's
+  true cell on 3.1-4.0% of decisions. The controller substitutes Wait only if
+  Wait passes the same gate (it always does under I_prox); `blocked_rate`
+  records these. The robust variants have none.
+- **Robust planning.** The surrogate planner (`experiments.robust_mask`) uses
+  the robust set of the ball around each model state's worker cell. At
+  execution its proposal is looked up at the estimated cell, whose mask is
+  the same ball the gate uses, so it makes no overrides by construction.
+- **Meaning.** The empirical result is throughput: 41-45 deliveries against
+  under 2 for the robust gate alone at the two largest bounds. On this
+  instance, making the uncertainty visible to the planner recovers most of
+  the loss. It does not show that this is necessary or optimal under partial
+  observability.
 - **Caveats.** The certified set contains the true worker cell by
   construction, so this illustrates Proposition IV.6 under its hypothesis,
   not what a real perception system can certify. Robust planning is a
   heuristic over a model indexed by the true worker cell, not a belief-state
   solution.
 
-### E6: validation and static checks (Table IV, Theorem IV.4)
+### E6: validation and static checks (Table V, Theorem IV.4)
 
 - **Validation.** The validator rejects six malformed outputs: an unknown
   field, an ungrounded unit ("arm lengths"), an obligation, an omitted
@@ -276,7 +290,9 @@ quantities for each:
 
 - the runtime-only gap (V_I* - V_gate) / V_I*;
 - the first penalty on a 40-point log grid whose optimum takes no excluded
-  action, from rho and in every state (both criteria agree in every variant);
+  action, from rho and in every state (both criteria agree in every variant),
+  and the exact critical penalty lambda* (`lambda_critical` in the JSON:
+  1.26, 1.12, 1.26, 1.72, 1.01, 0.49, 1.26 in table order);
 - the value of the stale policy after the wet-floor update.
 
 | Variant | Runtime-only gap | First grid penalty with a compliant optimum (guaranteed threshold) | Stale value vs V*_wet |
@@ -294,9 +310,41 @@ quantities for each:
   - With fast moves of only 2 cells, speed matters less, the gap is 1.8%,
     and the stale policy is nearly optimal.
   - With a stationary worker and 3-cell fast moves, the effects are large.
-- **Grid note.** The default row's penalty (1.34) differs from E2's (1.44)
-  only because the two use different grids. The true value lies between 1.04
-  and 1.34.
+- **Grid note.** The default row's grid penalty (1.34) differs from E2's
+  (1.44) only because the two use different grids; the exact value is
+  lambda* = 1.2586 in both.
+
+### E9: end-to-end versioned activation (Table IV, Fig. 4(b), Algorithm 1)
+
+`icmdp/activation.py` runs Algorithm 1 in closed loop: each instruction's
+raw parser output goes through the real validator, static checks,
+current-state check, tightening/loosening classification and atomic
+installation in a rule store with a hold flag; replanning is a real
+warm-started value iteration delivered after a set number of decisions and
+tagged with its version. 300 rollouts of 500 decisions per row, starting
+from I_prox.
+
+| Scenario | Variant | Violations, t 200-240 | Hold decisions | Discarded results | Deliveries per 1000, t 241-499 |
+|---|---|---|---|---|---|
+| A tightening (wet floor at 200, replanning 40) | gate | 0% | 1 | 0 | 31.1 |
+| | no gate | 30.9% | 1 | 0 | 31.4 |
+| B rejected (no condition at 200, conflict at 220, "within 3 m" at 240) | gate | 0% | 41 | 0 | 35.7 |
+| C out of order (wet at 200, replanning 40; prox at 220, replanning 10) | versioned store | 0% | 2 | 1 | 46.3 |
+| | naive store | 0% | 2 | 0 | 31.4 |
+
+- **A.** Classified as tightening; installed within the arrival decision
+  (median 26-43 ms, no LLM call); enforced from the next decision. The gate
+  repairs 77% of the stale proposals. Exact values at the states reached at
+  decision 200: stale 1.25 against V*_new 4.29.
+- **B.** Rejected by the validator, then by the static check, then
+  activated; no modeled action is executed during the 41-decision hold.
+- **C.** The older result arrives after the newer one. The versioned store
+  discards it; the naive store installs the wet-floor plan, which stays
+  compliant behind the gate but never moves fast.
+- **Audit.** In every run of every scenario, compliance is verified from the
+  audit trace alone (`runtime.audit_compliant`).
+- **Not simulated.** The LLM call, concurrency, and measured planner delays
+  (the delays are set; value iteration itself takes about 0.1 s here).
 
 ## Not covered
 

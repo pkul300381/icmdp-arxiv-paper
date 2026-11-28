@@ -349,12 +349,46 @@ Phase 7 applied (same day)
 11. The bibliography entries sutton2018 and dzeparoska2024policy are no longer cited and do not appear in the reference list; they remain in references.bib.
 12. Result: 18 pages (was 20), with Table II added; the 18th page holds about 200 words of references. Removing the off-topic paragraph would likely give 17. Build has no errors, warnings or overfull boxes; pages checked visually for gaps.
 
+2026-11-28 - Phase 8: second critical review (Claude and Codex), model-centered revision
+
+Backup of the pre-Phase 8 state in backups/2026-11-28_pre-phase8/ (not tracked). Local commits on bss-paper-review: b0850e4 (pre-Phase 8 baseline), d054758 (Phase 8 simulation source, which generated every reported number; recorded in sim/results/environment.json with no uncommitted source changes), then the regenerated results and figures, then the paper text.
+
+Framing
+1. Model-centered framing agreed: ICMDP makes three objects explicit (operational availability, the compiled instruction rule, and the rule version governing each decision). The paper had not drifted from v1's goal (v1 already called the architecture the principal contribution), but successive reviews had made the abstract and introduction defensive; the disclaimers are now kept in Table II and the Positioning paragraph only.
+2. Abstract rewritten, 199 words (T-ASE limit 200). The runtime-gate result is reported as 11.8% on the default instance; 20.1% is described as the most stationary worker setting tested.
+3. Note to Practitioners added (T-ASE requirement, 175 words). Remove it if another venue is chosen.
+4. Introduction: off-topic paragraph (three co-author citations) removed, settling former Pending 2; the bib entries stay in references.bib but are no longer cited. The "none of the mechanisms is new" paragraph replaced by a positive statement of what the model separates; contribution list rewritten (exact characterizations; version-tagged replanning; end-to-end lifecycle experiment).
+5. Table II retitled "What each part of the paper builds on and what it adds"; the Bellman row ("Nothing") removed; penalty, runtime-gate and update rows state the new sharp results.
+6. IEEE front matter: standard author line with affiliations in thanks footnotes, plain title, IEEEPARstart.
+
+Theory
+7. Theorem V.1 rewritten as "Critical penalty and silent relaxation". New Eq. for the critical penalty lambda_I* = max over excluded available pairs of [Q_I*(s,a) - V_I*(s)]^+ (proposed by Codex). (a) Exact threshold: above it every optimal stationary penalized policy is admissible and V_lambda* = V_I*; at it an excluded action may tie; below it no optimal policy is admissible. (b) Worst case: lambda_I* <= Delta/(1-gamma), with equality on a two-action instance, so the old sufficient threshold is exact in the worst case; the old part (b), which let rewards grow with lambda, is gone. Text no longer says the penalty requires solving the ICMDP; a sufficient penalty needs only Delta and gamma.
+8. Theorem V.5(c) now sharp: a new upper bound V_I* - V_gate <= gamma Delta/(1-gamma) in every state for every maximizer, with the old construction as the matching lower bound (supremum, not attained).
+9. Theorem VI.2(a): compliance holds from t_e until the next version's enforcement time. (d): for tightening updates the stale repair loses at most gamma Delta/(1-gamma), and the bound is the supremum.
+10. Theorem IV.4: hardness of the restrictiveness check now uses the nonempty specification {prohibit(a, not TOP)} (the validator rejects empty specifications); part (a) says "at a state where that action is available" instead of "in the current state".
+11. Update protocol: replanning jobs are tagged with their version and installed only while that version is active (also in Algorithm 1); the channel must be authenticated; the hold is a controller behavior outside the modeled actions and must be acceptable everywhere (doorway example).
+
+Code and experiments
+12. runtime.py: audit records keep active version, proposal version, estimate, admissible set, proposal, gate output, executed action and reason; a Wait substituted for a blocked move must pass the active gate, otherwise the system holds. New audit_compliant check.
+13. New icmdp/activation.py and experiment E9 (end-to-end activation, 300 rollouts each). A: wet-floor tightening at decision 200, enforced from the next decision; 0 violations with the gate, 30.9% without it during the 40-decision replanning interval; stale policy exact value 1.25 against 4.29 at the states reached at the switch (-0.56 against 3.49 from rho). B: validator rejection, then static-conflict rejection, then a valid clarification; 41 hold decisions, no action under an unvalidated instruction. C: out-of-order planner results; the versioned store discards the late result (46.3 deliveries per 1000) while a naive store installs it (31.4). Audit-verified compliance in every run. Activation median 26 to 43 ms without the LLM. New Table IV (the static-checks table is now Table V) and new Figure 4(b).
+14. E1: the CMDP occupancy policy is deterministic in every state; its argmax rule is used for both the exact evaluation and the rollouts (numbers unchanged).
+15. E2 and E8: exact critical penalty, checked just below and above. Default 1.2586 (one excluded state just below, none just above), 160 times below the 202 bound; across E8 variants 0.49 to 1.72 against 101 to 505.
+16. E5: blocked-move rate reported (3.1 to 4.0% for the point-estimate mask). Zero overrides of the robust surrogate planner are stated as a consequence of construction; the claim is narrowed to throughput recovery on this instance (41 to 45 against under 2), with shielding under partial observability named as the principled comparison.
+17. run_all.py records the source revision and a source-only dirty flag. All other numbers reproduce exactly. Full run about 12 to 20 minutes.
+
+Related work (each checked against its proceedings page)
+18. Added Yang et al. NeurIPS 2021 and Lou et al. AAMAS 2024 (text plus a Table I row), Jansen et al. CONCUR 2020, Carr et al. AAAI 2023, Zhao et al. IJCAI 2023, Ren et al. (KnowNo) CoRL 2023, Liu et al. (Lang2LTL) CoRL 2023, Cosler et al. (nl2spec) CAV 2023, Stooke et al. ICML 2020.
+
+Result
+19. 19 pages (was 18). Build has no errors, undefined references or overfull boxes; pages checked visually for gaps.
+
 TBD
 
 Pending
 1. LLM parser study (should-do, not must; see Phase 3 notes item 9): gold-labelled instruction set with clean, ambiguous, unit-varied and perturbed phrasings; report exact-match accuracy, over- and under-restriction rates, clarification frequency, and how many errors the validator and static checks catch. Needs a co-author decision on the model and API. Since Phase 6 the paper takes the narrower route (front end described as proposed, not evaluated); the study would allow the stronger claim.
-2. Off-topic intro paragraph (to be addressed towards the end, before submission). The second paragraph of the Introduction cites three papers co-authored by Subhabrata Das: power outage prediction (Das2025PowerOutage), tomato leaf disease classification (Khan2024Tomato) and landslide susceptibility (Halder2025Landslide). Recommendation: remove the paragraph and the three bib entries. It does not support the paper's argument and costs about a third of a column; the paper is 18 pages after Phase 7, with the 18th page holding about 200 words of references, so removing the paragraph likely gives 17. Since it is a co-author's work, the decision is to be made with Subhabrata.
-3. Final proofread before submission, and a target venue decision (page limits differ by venue).
+2. Done in Phase 8: off-topic intro paragraph removed (inform Subhabrata). Original note: Off-topic intro paragraph (to be addressed towards the end, before submission). The second paragraph of the Introduction cites three papers co-authored by Subhabrata Das: power outage prediction (Das2025PowerOutage), tomato leaf disease classification (Khan2024Tomato) and landslide susceptibility (Halder2025Landslide). Recommendation: remove the paragraph and the three bib entries. It does not support the paper's argument and costs about a third of a column; the paper is 18 pages after Phase 7, with the 18th page holding about 200 words of references, so removing the paragraph likely gives 17. Since it is a co-author's work, the decision is to be made with Subhabrata.
+3. Final proofread before submission. Venue: IEEE T-ASE is the working target (abstract and Note to Practitioners follow its instructions); check its page limit, since the paper is 19 pages.
+6. Repository URL for the code footnote (TODO in Section VIII); push the commits so revision d054758 is public.
 
 Later
 4. More simulator realism if reviewers ask: several workers, a learned (non-tabular) policy, or a second task. E8 already covers six variant instances.

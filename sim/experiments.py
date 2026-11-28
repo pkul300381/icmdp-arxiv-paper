@@ -7,7 +7,7 @@ E3  runtime-only gap versus worker behavior (Theorem V.5)
 E4  versioned updates: warm-started replanning and enforcement timing
     (Theorem VI.2, Definition VI.1)
 E5  perception noise and robust enforcement (Proposition IV.6)
-E6  validation and static checks (Table IV, Theorem IV.4)
+E6  validation and static checks (Table V, Theorem IV.4)
 E7  masked versus penalized Q-learning (Algorithm 3)
 E9  end-to-end versioned activation: tightening with replanning pending,
     rejected instructions on hold, out-of-order planner results (Alg. 1)
