@@ -243,5 +243,8 @@
     }
   ],
   "lambda_first_zero": 1.4429167166950847,
-  "lambda_first_global": 1.4429167166950847
+  "lambda_first_global": 1.4429167166950847,
+  "lambda_critical": 1.2586143388852857,
+  "excluded_states_below": 1,
+  "excluded_states_above": 0
 }

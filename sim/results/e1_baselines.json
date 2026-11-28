@@ -38,11 +38,15 @@
         0.0,
         0.0
       ],
+      "blocked_rate": [
+        0.0,
+        0.0
+      ],
       "return": [
         10.220967786760967,
         0.08318344982539819
       ],
-      "solve_s": 0.1500884999986738
+      "solve_s": 0.1399983000010252
     },
     "penalty_1": {
       "V": 6.853405867563204,
@@ -64,6 +68,10 @@
         0.0
       ],
       "fallback_rate": [
+        0.0,
+        0.0
+      ],
+      "blocked_rate": [
         0.0,
         0.0
       ],
@@ -95,6 +103,10 @@
         0.0,
         0.0
       ],
+      "blocked_rate": [
+        0.0,
+        0.0
+      ],
       "return": [
         6.005087831678347,
         0.04658457261199265
@@ -123,13 +135,19 @@
         0.0,
         0.0
       ],
+      "blocked_rate": [
+        0.0,
+        0.0
+      ],
       "return": [
         6.005087831678347,
         0.04658457261199265
       ],
-      "solve_s": 1.5513811998534948,
+      "solve_s": 2.86808819998987,
       "lp_objective": 5.963200306083166,
-      "lp_status": "Optimization terminated successfully. (HiGHS Status 7: Optimal)"
+      "lp_status": "Optimization terminated successfully. (HiGHS Status 7: Optimal)",
+      "lp_policy_deterministic": true,
+      "V_occupancy_policy": 5.963200306083171
     },
     "runtime_gate_only": {
       "V": 5.26131422860921,
@@ -151,6 +169,10 @@
         0.0014848696912524006
       ],
       "fallback_rate": [
+        0.0,
+        0.0
+      ],
+      "blocked_rate": [
         0.0,
         0.0
       ],
@@ -182,11 +204,15 @@
         0.0,
         0.0
       ],
+      "blocked_rate": [
+        0.0,
+        0.0
+      ],
       "return": [
         6.005087831678347,
         0.04658457261199265
       ],
-      "solve_s": 0.08594519994221628,
+      "solve_s": 0.0831383999902755,
       "iters": 320
     },
     "icmdp_with_gate": {
@@ -209,6 +235,10 @@
         0.0
       ],
       "fallback_rate": [
+        0.0,
+        0.0
+      ],
+      "blocked_rate": [
         0.0,
         0.0
       ],
