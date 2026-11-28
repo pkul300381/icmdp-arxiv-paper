@@ -14,7 +14,7 @@
         ],
         "discarded_per_run": 0.0,
         "audit_compliant_all_runs": true,
-        "activation_ms_median": 43.400000082328916,
+        "activation_ms_median": 24.795850040391088,
         "viol_before": 0.0,
         "viol_interval": 0.0,
         "viol_after": 0.0,
@@ -3055,7 +3055,7 @@
         ],
         "discarded_per_run": 0.0,
         "audit_compliant_all_runs": true,
-        "activation_ms_median": 34.401249955408275,
+        "activation_ms_median": 24.749250034801662,
         "viol_before": 0.0,
         "viol_interval": 0.30869918699186993,
         "viol_after": 0.0,
@@ -6102,7 +6102,7 @@
         ],
         "discarded_per_run": 0.0,
         "audit_compliant_all_runs": true,
-        "activation_ms_median": 27.89809985551983,
+        "activation_ms_median": 27.895400067791343,
         "viol_before": 0.0,
         "viol_interval": 0.0,
         "viol_after": 0.0,
@@ -9185,7 +9185,7 @@
         ],
         "discarded_per_run": 1.0,
         "audit_compliant_all_runs": true,
-        "activation_ms_median": 26.46954997908324,
+        "activation_ms_median": 25.64670005813241,
         "viol_before": 0.0,
         "viol_interval": 0.0,
         "viol_after": 0.0,
@@ -12227,7 +12227,7 @@
         ],
         "discarded_per_run": 0.0,
         "audit_compliant_all_runs": true,
-        "activation_ms_median": 25.58334998320788,
+        "activation_ms_median": 25.617450126446784,
         "viol_before": 0.0,
         "viol_interval": 0.0,
         "viol_after": 0.0,
@@ -15261,19 +15261,19 @@
   "planner": [
     {
       "iters": 320,
-      "seconds": 0.12941880011931062
+      "seconds": 0.07521759998053312
     },
     {
       "iters": 304,
-      "seconds": 0.1277972999960184
+      "seconds": 0.0671123000793159
     },
     {
       "iters": 289,
-      "seconds": 0.07006639987230301
+      "seconds": 0.07166969985701144
     },
     {
       "iters": 1,
-      "seconds": 0.0005995999090373516
+      "seconds": 0.00035859993658959866
     }
   ]
 }

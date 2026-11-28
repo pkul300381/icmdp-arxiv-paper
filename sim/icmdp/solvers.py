@@ -1,6 +1,6 @@
-"""Solution methods (paper Section VII): intent-filtered value iteration
-(Eq. 21), exact policy evaluation, the zero-budget CMDP linear program
-(Proposition V.2), and masked / penalized tabular Q-learning (Algorithm 3)."""
+"""Solution methods: value iteration restricted to the admissible sets,
+exact policy evaluation, the zero-budget CMDP linear program, and masked
+or penalized tabular Q-learning."""
 from __future__ import annotations
 
 import time
@@ -33,8 +33,8 @@ class VIResult:
 
 def value_iteration(env, mask, V0=None, eps=1e-6, R=None, max_iter=100_000,
                     record=False) -> VIResult:
-    """Value iteration, Eq. (21). mask is the S x A admissible-set array; V0 the warm start.
-    Stops when ||V_k - V_{k-1}|| <= eps (1-gamma) / (2 gamma)."""
+    """Value iteration over the admissible sets. mask is the S x A admissible-set
+    array and V0 the warm start. Stops when ||V_k - V_{k-1}|| <= eps (1-gamma) / (2 gamma)."""
     if not mask.any(axis=1).all():
         raise ValueError("empty admissible set: Assumption A4 fails")
     g = env.gamma
@@ -84,7 +84,7 @@ def evaluate(env, pi, r=None):
 
 
 def gate_policy(Q_proposal, mask):
-    """Runtime-only gate, Eq. (gate_policy): best admissible action by the
+    """Runtime-only gate: best admissible action by the
     proposal's action values."""
     Qm = np.where(mask, Q_proposal, NEG)
     return Qm.argmax(axis=1)
@@ -132,7 +132,7 @@ def cmdp_lp(env, cost, budget=0.0, avail=None):
 def q_learning(env, mask, steps, rng, *, R=None, alpha=0.1, eps=0.1,
                horizon=200, cost=None, eval_every=None, eval_fn=None, q0=0.0,
                exploring_starts=False):
-    """Tabular epsilon-greedy Q-learning restricted to `mask` (Algorithm 3
+    """Tabular epsilon-greedy Q-learning restricted to `mask` (masked Q-learning
     when mask = A_I; plain or penalized Q-learning when mask = A_0).
     Returns Q, cumulative executed-violation counts (w.r.t. `cost`), and
     optional evaluation checkpoints."""

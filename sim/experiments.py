@@ -1,16 +1,16 @@
-"""Experiments for paper Section VIII. Each function checks one result and
-writes a JSON file to sim/results/. Run all with:  python sim/run_all.py
+"""Experiments for the paper's evaluation. Each function checks one result and
+writes a JSON file to results/. Run all with:  python run_all.py
 
-E1  baselines on the warehouse task (Table III)
-E2  penalty sweep and silent relaxation (Theorem V.1)
-E3  runtime-only gap versus worker behavior (Theorem V.5)
+E1  baselines on the warehouse task
+E2  penalty sweep and exact critical penalty
+E3  runtime-only gap versus worker behavior
 E4  versioned updates: warm-started replanning and enforcement timing
-    (Theorem VI.2, Definition VI.1)
-E5  perception noise and robust enforcement (Proposition IV.6)
-E6  validation and static checks (Table V, Theorem IV.4)
-E7  masked versus penalized Q-learning (Algorithm 3)
+    (scheduled switch)
+E5  perception noise and robust enforcement
+E6  validation and static checks
+E7  masked versus penalized Q-learning
 E9  end-to-end versioned activation: tightening with replanning pending,
-    rejected instructions on hold, out-of-order planner results (Alg. 1)
+    rejected instructions on hold, out-of-order planner results
 """
 from __future__ import annotations
 
@@ -80,7 +80,7 @@ def e1_baselines(runs=200, T=500, seed=1):
     ver = Version(0, rule, M)
     # timings: median of `reps` repetitions on the same machine (see
     # results/environment.json); the LP time is the HiGHS call only, the VI
-    # time is the whole of value iteration (Eq. 21) at eps = 1e-6
+    # time is the whole of value iteration at eps = 1e-6
     reps = 5
     t_unc = []
     for _ in range(reps):
@@ -132,7 +132,7 @@ def e1_baselines(runs=200, T=500, seed=1):
 
 
 def _gated(det_policy, Q, M):
-    """Deterministic decision rule executed by Algorithm 2 with exact state."""
+    """Deterministic decision rule executed by the runtime gate with exact state."""
     out = det_policy.copy()
     bad = ~M[np.arange(len(det_policy)), det_policy]
     Qm = np.where(M, Q, -np.inf)
@@ -167,7 +167,7 @@ def e2_penalty(n=33):
 
 
 def critical_penalty(env, M, C, h=1e-6):
-    """Exact critical penalty (Theorem V.1(b)): the largest advantage, under
+    """Exact critical penalty: the largest advantage, under
     V_I*, of a baseline-available excluded action,
         lambda* = max_{(s,a): C_I(s,a)=1} [R(s,a) + gamma P_a V_I*(s) - V_I*(s)]^+.
     Checked by solving the penalized MDP just below and just above it."""
@@ -193,7 +193,7 @@ def e3_gap(p_values=(0.0, 0.25, 0.5, 0.7, 0.8, 0.9, 0.95, 0.98)):
         pts.append({"p_stay": p, "V0": float(r0.V @ env.rho),
                     "VI": float(rI.V @ env.rho), "Vgate": Vg,
                     "override_states": int((~M[np.arange(env.S), r0.policy]).sum())})
-    # Theorem V.5(b): a rule that never binds on the unconstrained optimum
+    # a rule that never binds on the unconstrained optimum costs the gate nothing
     env, _, _, _ = setup()
     rule_d = compile_instr(env, "doorway")
     Md = env.mask(rule_d)
@@ -235,7 +235,7 @@ def e4_updates(runs=300, T=600, t_wet=200, t_dry=400, opt_latency=40, seed=3):
                       "err_warm": err_w, "err_cold": err_c, "init_gap": gap0,
                       "monotone": mono, "bound_side_ok": above,
                       "bound": [gap0 * env.gamma ** k for k in range(len(err_w))]}
-    # stale proposal value (Theorem VI.2(d))
+    # value of the stale proposal behind the new gate
     stale = S.gate_policy(V1.Q, M2)
     V_stale = float(S.evaluate(env, S.one_hot(env, stale)) @ env.rho)
     # closed-loop timeline: I1 -> I2 at t_wet, I2 -> I1 at t_dry; the revised
@@ -306,7 +306,7 @@ def e5_noise(radii=(0, 1, 2, 3, 4), p_err=0.5, runs=150, T=500, seed=5):
                                            "robust", runs, T, seed, noise)
         row["robust_planned"]["V_plan"] = float(rr.V @ env.rho)
         pts.append(row)
-    # worked example from Section IV-E: estimate 2.3 m with bound 0.5 m
+    # worked example from the paper: estimate 2.3 m with bound 0.5 m
     vals = {"dhum": {1.8, 2.3, 2.8}, "load": {True}, "zone": {"aisle"},
             **{f"free_{d}": {True} for d in "NESW"}}
     example = sorted(rule.robust_admissible(vals))
@@ -325,7 +325,7 @@ def _time(fn, reps=5):
 def invariant_levels(env):
     """Domain invariants iota_x of increasing strength. Each holds in every
     state of the model, so the static checks stay sound under each; stronger
-    invariants make them less conservative (Theorem IV.4(b))."""
+    invariants make them less conservative."""
     from dataclasses import replace
     base = env.ctx.iota
     some_free = spec.Or(*[spec.Atom(f"free_{d}", "==", True) for d in "NESW"])
@@ -339,6 +339,18 @@ def invariant_levels(env):
     for k, c in ctxs.items():
         assert all(spec.evaluate(c.iota, f) for f in env.F), k
     return ctxs
+
+
+def static_combinations():
+    """Instruction combinations used for the conflict checks of E6."""
+    I = rules.INSTRUCTIONS
+    no_wait_near = [{"type": "prohibit", "actions": ["Wait"],
+                     "when": {"atom": {"field": "dhum", "op": "<=", "value": 0.5, "unit": "m"}}}]
+    return {
+        "prox+doorway+halt": I["prox"][1] + I["doorway"][1] + I["halt"][1],
+        "prox+halt+no_wait_near": I["prox"][1] + I["halt"][1] + no_wait_near,
+        "prox+wet+load_aisle": I["prox"][1] + I["wet"][1] + I["load_aisle"][1],
+    }
 
 
 def e6_static(seed=6):
@@ -360,16 +372,7 @@ def e6_static(seed=6):
                           "redundant": bool(rep["redundant"]), "ms": 1e3 * secs}
         single[key] = entry
     combos = {}
-    no_wait_near = [{"type": "prohibit", "actions": ["Wait"],
-                     "when": {"atom": {"field": "dhum", "op": "<=", "value": 0.5, "unit": "m"}}}]
-    for name, raw in {
-        "prox+doorway+halt": (rules.INSTRUCTIONS["prox"][1] + rules.INSTRUCTIONS["doorway"][1]
-                              + rules.INSTRUCTIONS["halt"][1]),
-        "prox+halt+no_wait_near": (rules.INSTRUCTIONS["prox"][1] + rules.INSTRUCTIONS["halt"][1]
-                                   + no_wait_near),
-        "prox+wet+load_aisle": (rules.INSTRUCTIONS["prox"][1] + rules.INSTRUCTIONS["wet"][1]
-                                + rules.INSTRUCTIONS["load_aisle"][1]),
-    }.items():
+    for name, raw in static_combinations().items():
         g = spec.validate(raw, ctx)
         Mx = env.mask(spec.compile_spec(g, ctx))
         entry = {"m": len(g), "empty_model_states": int((~Mx.any(axis=1)).sum())}
@@ -450,7 +453,7 @@ def e7_qlearning(steps=2_000_000, seeds=(0, 1, 2, 3, 4), every=50_000, lams=(1.0
 
 # ---------------------------------------------------------------------------
 def e9_lifecycle(runs=300, T=500, t1=200, seed=9, latency=40):
-    """End-to-end versioned activation (Algorithm 1, Section VI-B) in closed
+    """End-to-end versioned activation in closed
     loop, from raw parser output to installed rule and replanned proposal.
 
     A  valid tightening: the wet-floor rule arrives at t1; the gate enforces

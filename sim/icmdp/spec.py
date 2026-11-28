@@ -1,7 +1,7 @@
 """Typed intent language, validator, compiler, three-valued evaluation, and
 static checks (paper Sections IV-B to IV-E).
 
-Grammar (paper Section IV-B):
+Grammar:
     g   ::= { prohibit(a, phi) }
     phi ::= TOP | q | NOT phi | phi AND phi | phi OR phi
     q   ::= h op u        (a field h compared with a constant u)
@@ -297,7 +297,7 @@ class CompiledRule:
         self.phi = {a: prohibition_condition(self.spec, a) for a in self.ctx.actions}
 
     def permitted(self, sigma) -> set:
-        """I(s) for an exact assignment (Lemma IV.2(a))."""
+        """I(s) for an exact assignment."""
         return {a for a in self.ctx.actions if not evaluate(self.phi[a], sigma)}
 
     def admissible(self, sigma) -> set:
@@ -317,7 +317,7 @@ def compile_spec(spec: Spec, ctx: Context, version: int = 0) -> CompiledRule:
 
 
 # ---------------------------------------------------------------------------
-# Static checks (Definition IV.3, Theorem IV.4)
+# Static checks
 # ---------------------------------------------------------------------------
 def _constants(phi: Formula, acc: dict):
     if isinstance(phi, Atom):
@@ -331,7 +331,7 @@ def _constants(phi: Formula, acc: dict):
 
 def representatives(phi: Formula, schema: dict) -> dict:
     """Per-field representative values: every atom over a field is constant
-    on the classes cut out by the constants (proof of Theorem IV.4(c))."""
+    on the classes cut out by the constants, which keeps the search finite."""
     consts: dict = {}
     _constants(phi, consts)
     reps = {}
@@ -393,7 +393,7 @@ def redundant(spec: Spec, ctx: Context, j: int) -> bool:
 
 
 def at_least_as_restrictive(g_new: Spec, g_old: Spec, ctx: Context) -> bool:
-    """g_new <= g_old (Definition IV.3(iii))."""
+    """g_new <= g_old: g_new is at least as restrictive as g_old."""
     for a in ctx.actions:
         phi = And(ctx.iota, ctx.alpha[a], prohibition_condition(g_old, a),
                   Not(prohibition_condition(g_new, a)))

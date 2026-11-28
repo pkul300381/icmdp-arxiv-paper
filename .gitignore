@@ -31,3 +31,6 @@ __pycache__/
 # Local backups and build/review outputs
 backups/
 output/
+
+# figures are copied into figures/ from the code repository
+sim/figures/

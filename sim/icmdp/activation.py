@@ -1,6 +1,6 @@
-"""Versioned intent activation end to end (paper Algorithm 1 and Section VI-B).
+"""Versioned intent activation end to end: the activation algorithm and
 
-An instruction arriving on the instruction channel puts the robot on hold.
+update protocol of the paper.
 Its raw parser output goes through the real validator, compiler, static
 checks, current-state check and tightening/loosening classification; an
 accepted rule is installed atomically as a new version, a rejected one leaves
@@ -80,7 +80,7 @@ class Compiled:
 
 
 def activate(env, store: RuleStore, memo: Compiled, raw, s: int, t: int) -> dict:
-    """Algorithm 1 from the parser output onward. Returns a record with the
+    """Activation from the parser output onward. Returns a record with the
     outcome and the wall-clock time of each stage."""
     ctx = memo.ctx
     rec = {"t": t, "status": None, "stages_ms": {}}

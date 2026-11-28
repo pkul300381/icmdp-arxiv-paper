@@ -1,4 +1,4 @@
-"""Figures for paper Section VIII, made from sim/results/*.json.
+"""Figures for the paper, made from results/*.json.
 Output: figures/*.pdf at the repository root (IEEE single-column width)."""
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ import numpy as np  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent
 RES = ROOT / "results"
-FIG = ROOT.parent / "figures"
+FIG = ROOT / "figures"
 
 # One color per method across every figure (categorical slots 1-4 of the
 # validated reference palette), plus a marker/dash so print in gray works.
@@ -187,7 +187,7 @@ def fig_qlearning():
     # two penalties share the penalty hue; the weaker one is dotted with a
     # hollow marker so the pair stays distinct in gray print
     weak = dict(ls=":", marker="v", mfc="white")
-    names = [("masked", "icmdp", "masked (Alg. 3)", {})]
+    names = [("masked", "icmdp", "masked", {})]
     for i, lam in enumerate(d["lambdas"]):
         names.append((f"penalty_{lam:g}", "penalty", rf"penalty $\lambda={lam:g}$",
                       weak if i == 0 and len(d["lambdas"]) > 1 else {}))

@@ -1,4 +1,4 @@
-"""Runtime admissibility gate (Algorithm 2) and closed-loop rollouts with
+"""Runtime admissibility gate and closed-loop rollouts with
 perception noise and versioned rule updates."""
 from __future__ import annotations
 
@@ -51,9 +51,9 @@ class Trace:
 
 
 class Gate:
-    """Algorithm 2. mode: 'none' (proposal executed as is), 'point' (gate on
+    """Runtime gate. mode: 'none' (proposal executed as is), 'point' (gate on
     the point estimate, i.e. assumes A1), or 'robust' (Kleene evaluation on
-    the certified set, Proposition IV.6)."""
+    the certified set)."""
 
     def __init__(self, env, mode="robust"):
         self.env, self.mode = env, mode
@@ -70,10 +70,10 @@ class Gate:
         return self._cache[key]
 
     def __call__(self, version, proposal, rc, wset, ld, s_hat):
-        """Algorithm 2. Returns (action index or None, admissible set, reason)
+        """Gate decision. Returns (action index or None, admissible set, reason)
         with reason in {"pass", "repair", "hold_empty", "ungated"}. An empty
         admissible set returns action None: the gate executes no modeled
-        action and hands control to the external hold (Section III), even if
+        action and hands control to the external hold, even if
         some action such as Wait would be physically available."""
         mu = int(proposal.policy[s_hat])
         if self.mode == "none":
@@ -158,7 +158,7 @@ def rollout(env, versions, proposals, gate: Gate, T, rng, noise=Noise(),
 
 def audit_record(t, version, proposal_version, wset, adm, proposed, gate_out,
                  executed, reason):
-    """One audit entry (Algorithm 2, last step). The proposal, the gate's
+    """One audit entry. The proposal, the gate's
     output, and the action actually executed are kept separately, so the
     executed trajectory and its compliance can be reconstructed from the
     trace alone."""

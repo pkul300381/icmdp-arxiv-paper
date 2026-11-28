@@ -1,8 +1,8 @@
 """Run the experiments and make the figures.
 
-    python sim/run_all.py            # all experiments, then figures
-    python sim/run_all.py e1 e4      # selected experiments, then figures
-    python sim/run_all.py --plots    # figures only, from sim/results/*.json
+    python run_all.py            # all experiments, then figures
+    python run_all.py e1 e4      # selected experiments, then figures
+    python run_all.py --plots    # figures only, from results/*.json
 """
 import sys
 import time
@@ -28,8 +28,8 @@ def record_environment():
     try:
         rev = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True,
                              cwd=Path(__file__).resolve().parent).stdout.strip()
-        # source files only: results/ is rewritten by this run
-        dirty = bool(subprocess.run(["git", "status", "--porcelain", "--", ".", ":!results"],
+        # source files only: results/ and figures/ are rewritten by this run
+        dirty = bool(subprocess.run(["git", "status", "--porcelain", "--", ".", ":!results", ":!figures"],
                                     capture_output=True, text=True,
                                     cwd=Path(__file__).resolve().parent).stdout.strip())
     except OSError:
@@ -52,6 +52,12 @@ def main(argv):
             print(f"== {k}", flush=True)
             EXPERIMENTS[k]()
             print(f"   {time.perf_counter() - t0:.1f}s", flush=True)
+        # E10 scores recorded parser outputs; recording them needs an API key
+        # and is done separately with `python parser_study.py run`.
+        import parser_study
+        if parser_study.OUTPUTS.exists():
+            print("== e10", flush=True)
+            parser_study.evaluate()
     plots.main()
 
 

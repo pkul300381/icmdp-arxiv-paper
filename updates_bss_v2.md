@@ -384,13 +384,33 @@ Result
 19b. Fixes from the check: Fig. 2 caption cited the 202 threshold as Theorem V.1(a); it is part (b). Fig. 2 now also marks lambda* (solid line). The runtime-gate results now state that the largest state loss (4.58) is far below the worst case 192, as the penalty paragraph already does for lambda*.
 19. 19 pages (was 18). Build has no errors, undefined references or overfull boxes; pages checked visually for gaps.
 
+2026-11-28 - Phase 9: public code repository, parser study harness, obvious cuts
+
+Code repository
+1. New standalone repository prepared at ../intent-constrained-mdp (to be published as github.com/b630-s/intent-constrained-mdp): code at the root, results/ and figures/, README written for readers of the paper, MIT LICENSE (copyright the three authors), CITATION.cff, requirements with pinned versions. Commits use the GitHub no-reply e-mail and carry no tool attribution: 5abb43c (code), 937d816 (results and figures generated from 5abb43c; environment.json records it with no uncommitted changes). Every reported number from the clean run is identical to the paper's (timings excluded).
+2. Code cleaned for publication: references to paper statement numbers (which had already gone stale after renumbering) replaced by the names of the results; check_theory.py rewritten (one check per line, OK/FAIL, exit code = number of failures); the E6 combinations factored into experiments.static_combinations().
+3. The paper repo's sim/ now mirrors the public repository, and figures/ holds copies of its figures (sim/figures/ is ignored). The paper cites the code (new reference icmdp2026code) and its footnote gives the URL, revision 5abb43c, and the run and check commands.
+
+Parser study (E10), harness ready, not yet run
+4. icmdp/parser_set.py: 50 gold-labelled instructions in six categories (10 clean, 12 paraphrase, 8 compound, 8 ambiguous, 8 outside the schema, 4 injection). Expressible items list every acceptable specification (for example "within" as <= or <); the others are labelled REJECT.
+5. icmdp/parser.py: the parser prompt is generated from the grounding context; output is a rule or a clarifying question; the prompt names no test phrases. Model claude-opus-5-5 at effort medium, 3 repeats, server-side fallback enabled.
+6. parser_study.py: run (records raw outputs, resumable) and evaluate (offline; validator, compiler, two-way restrictiveness order against gold, state-level disagreement, static-check flags; outcomes correct, over-restrictive, under-restrictive, wrong, appropriate clarification or rejection, unneeded clarification, false rejection, unexpressible instruction accepted). The gold self-test passes. Running it needs an Anthropic API key, which this machine does not have.
+
+Bibliography
+7. Removed the five uncited entries (sutton2018, dzeparoska2024policy, Das2025PowerOutage, Khan2024Tomato, Halder2025Landslide).
+
+Cuts and presentation (pages 19 to 17)
+8. Fig. 1 redrawn at single-column width (was full width): it now shows the trust boundary, the static checks, the versioned rule store with hold, the clarify/conflict path, and version-tagged replanning, which the old figure did not.
+9. Algorithm 3 (masked Q-learning) removed; two sentences in the new Section III-C describe the two masked steps. Algorithms 1 and 2 kept (Algorithm 1 is now exercised by E9).
+10. Section VII (Solution Methods) folded into Section III-C; Preliminaries compressed to notation plus the CMDP problem; Section IV-C condensed (error directions, specification versus enforcement correctness, trust boundary); Proposition V.2 reuses C_I from Section V-A; Section VI-A shortened (dynamic-intent taxonomy and the latency equation that held by definition); the paragraph after Theorem VI.2 that restated its parts reduced to what it adds; the duplicated positioning sentences at the end of the robot-planning paragraph removed; Deployment Considerations merged into Limitations; the parser-not-evaluated caveat stated once in Threats to Validity; Conclusion no longer repeats numbers given in the Discussion. Table II row on robust gate no longer says "must".
+11. Kept: Example V.4 and the proof construction of Theorem V.5(c) (the proof needs the parametrized version), Table II (carries the what-is-new argument).
+
 TBD
 
 Pending
-1. LLM parser study (should-do, not must; see Phase 3 notes item 9): gold-labelled instruction set with clean, ambiguous, unit-varied and perturbed phrasings; report exact-match accuracy, over- and under-restriction rates, clarification frequency, and how many errors the validator and static checks catch. Needs a co-author decision on the model and API. Since Phase 6 the paper takes the narrower route (front end described as proposed, not evaluated); the study would allow the stronger claim.
-2. Done in Phase 8: off-topic intro paragraph removed (inform Subhabrata). Original note: Off-topic intro paragraph (to be addressed towards the end, before submission). The second paragraph of the Introduction cites three papers co-authored by Subhabrata Das: power outage prediction (Das2025PowerOutage), tomato leaf disease classification (Khan2024Tomato) and landslide susceptibility (Halder2025Landslide). Recommendation: remove the paragraph and the three bib entries. It does not support the paper's argument and costs about a third of a column; the paper is 18 pages after Phase 7, with the 18th page holding about 200 words of references, so removing the paragraph likely gives 17. Since it is a co-author's work, the decision is to be made with Subhabrata.
-3. Final proofread before submission. Venue: IEEE T-ASE is the working target (abstract and Note to Practitioners follow its instructions); check its page limit, since the paper is 19 pages.
-6. Repository URL for the code footnote (TODO in Section VIII); push the commits so revision d054758 is public.
+1. LLM parser study: harness and gold set ready (Phase 9); needs an Anthropic API key to record outputs (python parser_study.py run), then evaluate and add the results to Section VIII. Codex-based comparison to follow later.
+3. Final proofread before submission, followed by a revision, humanizing and length-optimization pass. Venue: IEEE T-ASE is the working target; check its page limit (paper is 17 pages).
+6. Publish the code repository: create the empty public repository b630-s/intent-constrained-mdp on GitHub, then push ../intent-constrained-mdp (commits 5abb43c, 937d816).
 
 Later
 4. More simulator realism if reviewers ask: several workers, a learned (non-tabular) policy, or a second task. E8 already covers six variant instances.

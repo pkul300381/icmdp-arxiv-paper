@@ -1,10 +1,10 @@
 """Sensitivity of the main effects to the instance (E8).
 
 Re-solves the warehouse ICMDP on variant floors and parameters and reports,
-for each, the runtime-only gap V_I* - V_gate (Theorem V.5), the smallest
-penalty on a grid that reproduces the rule (Theorem V.1), and the value loss
-of the stale policy after the wet-floor update (Theorem VI.2(d)).
-Writes sim/results/e8_sensitivity.json.
+for each, the runtime-only gap V_I* - V_gate, the smallest
+penalty on a grid that reproduces the rule and the exact critical penalty, and the value loss
+of the stale policy after the wet-floor update.
+Writes results/e8_sensitivity.json.
 """
 from __future__ import annotations
 

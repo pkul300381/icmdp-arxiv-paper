@@ -1,10 +1,11 @@
 """Instruction set used in the experiments.
 
 Each entry pairs a natural-language instruction with the raw structured
-specification a parser f_phi would be expected to emit. The LLM parser itself
-is not part of this simulation (its accuracy is a separate experiment); these
-raw outputs are passed through the deterministic validator v_x and compiler c
-exactly as parser output would be.
+specification a parser f_phi would be expected to emit. These raw outputs
+are passed through the deterministic validator v_x and compiler c exactly as
+parser output would be, so the experiments that use them start from a correct
+structured specification. Parser accuracy is measured separately (E10,
+`parser_set.py`).
 """
 from .warehouse import ACTIONS, FAST
 

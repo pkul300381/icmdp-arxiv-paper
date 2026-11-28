@@ -1,4 +1,4 @@
-"""Warehouse-robot ICMDP of Example III.2 (paper Section VIII-A).
+"""Warehouse-robot ICMDP used in the paper's evaluation.
 
 A mobile robot shuttles orders from a pick station P to a packing station D.
 The direct route is a two-cell-wide shared aisle in which a human worker moves
