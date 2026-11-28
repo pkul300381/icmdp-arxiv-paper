@@ -74,10 +74,10 @@ Planning-Aware Action Admissibility}
 
 \author{Parag~Kulkarni, Baljeet~Saini, and Subhabrata~Das%
 \thanks{P. Kulkarni is with Opus Technologies (e-mail:
-parag.kulkarni@opustechglobal.com).}%
+\url{parag.kulkarni@opustechglobal.com}).}%
 \thanks{B. Saini is with Tata Consultancy Services Limited (e-mail:
-Baljeet.Saini@tcs.com).}%
-\thanks{S. Das is with Columbia University (e-mail: sd2957@columbia.edu).}}
+\url{Baljeet.Saini@tcs.com}).}%
+\thanks{S. Das is with Columbia University (e-mail: \url{sd2957@columbia.edu}).}}
 
 % -----------------------------------------------------------------------
 \begin{document}
@@ -500,35 +500,35 @@ augmentation (Section~\ref{subsec:parsing}) or are out of scope.
 \midrule
 Masked learning (Sec.~\ref{sec:algorithms})
 & Action masking \cite{huang2022,lin2021actionconstrained}
-& The mask is the compiled rule, applied to exploration and bootstrap \\
+& Compiled rule as the mask in exploration and bootstrap \\
 Runtime gate (Alg.~\ref{alg:gate})
 & Shielding \cite{alshiekh2018shielding}
-& Gate and planner evaluate the same rule version; per-version audit \\
+& Same rule version as the planner; per-version audit \\
 Language front end (Sec.~\ref{subsec:parsing})
 & LLM translation to formal constraints \cite{guo2025castl,wu2025selp,yang2024safetychip,winston2026solver}
-& Typed statewise rule; reject-and-clarify validation; one compiled rule
-evaluable on hypothetical states \\
+& Typed statewise rule; reject-and-clarify; one rule evaluable on
+hypothetical states \\
 Static checks (Thm.~\ref{thm:static})
 & Standard SAT reductions
-& Feasibility, vacuity, redundancy, and restrictiveness of admissibility
-rules before activation; witness as a clarifying question \\
+& Feasibility, vacuity, redundancy, restrictiveness before activation;
+witness put to the user \\
 Robust gate (Prop.~\ref{prop:robust})
 & Three-valued (Kleene) evaluation
-& Sound gate from certified set estimates; planning with the robust sets
-keeps throughput (Sec.~\ref{sec:evaluation}) \\
+& Sound gate on certified set estimates; robust planning keeps
+throughput \\
 Penalty, CMDP (Thm.~\ref{thm:penalty}, Props.~\ref{prop:cmdp_encoding},
 \ref{prop:full_support})
 & Penalty methods; CMDPs \cite{altman1999}
-& Exact critical penalty and its worst case $\Delta/(1-\gamma)$; silent
-relaxation; zero-budget exactness; full-support policies infeasible \\
+& Exact critical penalty, worst case $\Delta/(1-\gamma)$; silent
+relaxation; zero-budget exactness; full support infeasible \\
 Runtime-only gate (Thm.~\ref{thm:runtime_gap})
 & Post-hoc action correction \cite{alshiekh2018shielding}
 & Sharp worst-case loss $\gamma\Delta/(1-\gamma)$; can lead into
 infeasible states \\
 Rule updates (Thm.~\ref{thm:updates})
 & Monotonicity and contraction of value iteration
-& Versioned activation with version-tagged replanning; three latencies;
-loosening and tightening guarantees; sharp interim loss \\
+& Versioned activation, version-tagged replanning; loosening and
+tightening guarantees; sharp interim loss \\
 \bottomrule
 \end{tabular}
 \end{table}
