@@ -1887,8 +1887,10 @@ quantities are Monte Carlo averages with fixed seeds, and zero violations in
 rollouts means zero observed. The implementation of the
 validator, compiler, static checks, runtime gate, and solvers, together with
 every experiment, is publicly available \cite{icmdp2026code}.\footnote{%
-\url{https://github.com/b630-s/intent-constrained-mdp}, source revision
-\texttt{5abb43c}, which \texttt{results/environment.json} records.
+\url{https://github.com/b630-s/intent-constrained-mdp}. The simulation
+results come from source revision \texttt{5abb43c}, which
+\texttt{results/environment.json} records, and the parser study from
+\texttt{614e172}.
 \texttt{python run\_all.py} reproduces every table and figure in 12 to 20
 minutes on a laptop CPU, and \texttt{python check\_theory.py} checks each
 formal statement on the instance, state by state.}
