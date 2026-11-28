@@ -405,12 +405,20 @@ Cuts and presentation (pages 19 to 17)
 10. Section VII (Solution Methods) folded into Section III-C; Preliminaries compressed to notation plus the CMDP problem; Section IV-C condensed (error directions, specification versus enforcement correctness, trust boundary); Proposition V.2 reuses C_I from Section V-A; Section VI-A shortened (dynamic-intent taxonomy and the latency equation that held by definition); the paragraph after Theorem VI.2 that restated its parts reduced to what it adds; the duplicated positioning sentences at the end of the robot-planning paragraph removed; Deployment Considerations merged into Limitations; the parser-not-evaluated caveat stated once in Threats to Validity; Conclusion no longer repeats numbers given in the Discussion. Table II row on robust gate no longer says "must".
 11. Kept: Example V.4 and the proof construction of Theorem V.5(c) (the proof needs the parametrized version), Table II (carries the what-is-new argument).
 
+2026-11-28 - Phase 9 (continued): repository published, parser study run
+
+1. Code repository published: github.com/b630-s/intent-constrained-mdp (public). Created with the GitHub CLI after the user logged in; .env is ignored and not on GitHub (.env.example lists the variables). Commits carry the no-reply e-mail and no attribution.
+2. Parser study run with gpt-6.1-terra (OpenAI), reasoning effort medium, 3 calls per instruction, 150 calls, about 89k input and 12k output tokens. No Anthropic key was available, so Claude was not run. Outputs committed (results/parser_outputs.jsonl, e10_parser.json; code revision 614e172).
+3. Results: 87 correct rules (every rule produced was equivalent to a gold reading), 57 appropriate clarifications (all ambiguous and all out-of-schema items, 3 of 4 injection items), 6 unnecessary clarifications (c04 and p08, both about the fire-exit doorway: the schema calls the zone "doorway" without saying it is the fire exit), 0 wrong or over/under-restrictive rules, 0 malformed outputs, identical outcome in all 3 calls for every item. The gold labels were not changed after the run.
+4. Paper: new Table VI and results paragraph; abstract (200 words), contribution (5), evaluation setup, Section IV-C sentence restored, Threats (one model, author-written instructions), Future Directions, Conclusion and Note to Practitioners updated; footnote names revision 5abb43c for the simulation and 614e172 for the parser study. Paper is 18 pages; page 18 holds the last quarter column of references.
+5. The OpenAI key used was exposed in the conversation via an IDE selection; the user chose to use it. It should be rotated.
+
 TBD
 
 Pending
-1. LLM parser study: harness and gold set ready (Phase 9); needs an Anthropic API key to record outputs (python parser_study.py run), then evaluate and add the results to Section VIII. Codex-based comparison to follow later.
+1. Parser study: done with gpt-6.1-terra. Optional: add Claude (needs ANTHROPIC_API_KEY in the code repo's .env) and a Codex/other-model comparison; then update Table VI.
 3. Final proofread before submission, followed by a revision, humanizing and length-optimization pass. Venue: IEEE T-ASE is the working target; check its page limit (paper is 17 pages).
-6. Publish the code repository: create the empty public repository b630-s/intent-constrained-mdp on GitHub, then push ../intent-constrained-mdp (commits 5abb43c, 937d816).
+6. Done: code repository public at github.com/b630-s/intent-constrained-mdp. Rotate the OpenAI key that was exposed.
 
 Later
 4. More simulator realism if reviewers ask: several workers, a learned (non-tabular) policy, or a second task. E8 already covers six variant instances.
