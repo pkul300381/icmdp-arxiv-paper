@@ -28,14 +28,16 @@ def record_environment():
     try:
         rev = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True,
                              cwd=Path(__file__).resolve().parent).stdout.strip()
-        dirty = bool(subprocess.run(["git", "status", "--porcelain", "."], capture_output=True,
-                                    text=True, cwd=Path(__file__).resolve().parent).stdout.strip())
+        # source files only: results/ is rewritten by this run
+        dirty = bool(subprocess.run(["git", "status", "--porcelain", "--", ".", ":!results"],
+                                    capture_output=True, text=True,
+                                    cwd=Path(__file__).resolve().parent).stdout.strip())
     except OSError:
         rev, dirty = None, None
     env = {"python": platform.python_version(), "numpy": numpy.__version__,
            "scipy": scipy.__version__, "matplotlib": matplotlib.__version__,
            "platform": platform.platform(), "machine": platform.processor(),
-           "git_revision": rev, "uncommitted_changes": dirty}
+           "source_revision": rev, "source_uncommitted_changes": dirty}
     out = experiments.RESULTS / "environment.json"
     out.write_text(json.dumps(env, indent=2))
     print(f"wrote {out}")

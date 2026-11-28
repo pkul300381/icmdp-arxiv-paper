@@ -123,23 +123,24 @@ def fig_updates():
     ax.legend(loc="upper right", fontsize=6.5, handlelength=1.6, borderaxespad=0.2)
     panel_label(ax, "(a)")
     ax = axs[1]
-    tl = d["timeline"]
-    T, tw, td, L = tl["T"], tl["t_wet"], tl["t_dry"], tl["opt_latency"]
-    win = 5
-    kern = np.ones(win) / win
-    t = np.arange(T)
-    ax.axvspan(tw, td, color=GRID, alpha=0.5, lw=0)
-    ax.axvspan(tw, tw + L, color=GRID, alpha=0.9, lw=0)
-    for mode, key, lab in (("none", "none", "stale policy, no gate"),
-                           ("point", "icmdp", "stale policy + gate")):
-        v = np.convolve(tl["series"][mode]["viol"], kern, mode="same")
+    life = load("e9_lifecycle")
+    A = life["scenarios"]["A_tighten"]
+    t1, L, T = life["t1"], life["latency"], life["T"]
+    lo, hi = t1 - 40, t1 + L + 60
+    t = np.arange(T)[lo:hi]
+    ax.axvspan(t1, t1 + L, color=GRID, alpha=0.9, lw=0)
+    for arm, key, lab in (("no_gate", "none", "no gate (rule waits for replanning)"),
+                          ("gate", "icmdp", "gate (rule enforced at next decision)")):
+        v = np.array(A[arm]["series"]["violation"])[lo:hi]
         ax.plot(t, v, color=STYLE[key]["color"], ls=STYLE[key]["ls"], label=lab)
+    ax.axvline(t1, color=MUTED, lw=0.8, ls=(0, (2, 2)))
     ax.set_xlabel("decision step $t$")
     ax.set_ylabel("violation rate")
-    ax.set_ylim(-0.02, 0.55)
-    ax.set_xticks([0, tw, td, T])
-    ax.legend(loc="upper center", fontsize=6.5, handlelength=1.6, ncol=1,
-              bbox_to_anchor=(0.5, 1.02))
+    ax.set_ylim(-0.02, 0.62)
+    ax.set_xticks([t1, t1 + L])
+    ax.set_xticklabels([r"$t_{\mathrm{r}}$", r"$t_{\mathrm{o}}$"])
+    ax.legend(loc="upper center", fontsize=6, handlelength=1.6, ncol=1,
+              bbox_to_anchor=(0.5, 1.04))
     panel_label(ax, "(b)")
     fig.tight_layout(w_pad=0.8)
     fig.savefig(FIG / "fig_updates.pdf")

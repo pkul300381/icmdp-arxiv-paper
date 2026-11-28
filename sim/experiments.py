@@ -9,6 +9,8 @@ E4  versioned updates: warm-started replanning and enforcement timing
 E5  perception noise and robust enforcement (Proposition IV.6)
 E6  validation and static checks (Table IV, Theorem IV.4)
 E7  masked versus penalized Q-learning (Algorithm 3)
+E9  end-to-end versioned activation: tightening with replanning pending,
+    rejected instructions on hold, out-of-order planner results (Alg. 1)
 """
 from __future__ import annotations
 
@@ -58,7 +60,7 @@ def mc_metrics(env, version, proposal, gate_mode, runs, T, seed, noise=Noise()):
     gate = Gate(env, gate_mode)
     rng = np.random.default_rng(seed)
     out = {k: [] for k in ("viol_rate", "deliv_per_1000", "fast_rate",
-                           "override_rate", "fallback_rate", "return")}
+                           "override_rate", "fallback_rate", "blocked_rate", "return")}
     for _ in range(runs):
         tr = rollout(env, [version], [proposal], gate, T, rng, noise)
         out["viol_rate"].append(tr.violation.mean())
@@ -66,6 +68,7 @@ def mc_metrics(env, version, proposal, gate_mode, runs, T, seed, noise=Noise()):
         out["fast_rate"].append(tr.fast.mean())
         out["override_rate"].append(tr.overridden.mean())
         out["fallback_rate"].append(tr.fallback.mean())
+        out["blocked_rate"].append(tr.blocked.mean())
         out["return"].append(tr.discounted_return(env.gamma))
     return {k: [float(np.mean(v)), float(np.std(v) / np.sqrt(len(v)))]
             for k, v in out.items()}
@@ -105,10 +108,16 @@ def e1_baselines(runs=200, T=500, seed=1):
     for _ in range(reps):
         pi_lp, v_lp, t, msg = S.cmdp_lp(env, C, 0.0); t_lp.append(t)
     t_lp = float(np.median(t_lp))
+    # the occupancy policy is deterministic in every state on this instance,
+    # so its argmax decision rule is the same policy; that rule is used for
+    # both the exact evaluation and the rollouts
+    lp_det = bool((pi_lp.max(axis=1) >= 1 - 1e-9).all())
     det_lp = pi_lp.argmax(axis=1)
-    row = exact_metrics(env, pi_lp, C)
+    row = exact_metrics(env, S.one_hot(env, det_lp), C)
     row.update(mc_metrics(env, ver, Proposal(0, det_lp, rI_exact.Q), "none", runs, T, seed))
-    row.update({"solve_s": t_lp, "lp_objective": v_lp, "lp_status": msg})
+    row.update({"solve_s": t_lp, "lp_objective": v_lp, "lp_status": msg,
+                "lp_policy_deterministic": lp_det,
+                "V_occupancy_policy": exact_metrics(env, pi_lp, C)["V"]})
     rows["cmdp_zero_budget"] = row
     add("runtime_gate_only", r0.policy, r0.Q, "point")
     add("icmdp_no_gate", rI.policy, rI.Q, "none", {"solve_s": t_vi, "iters": rI.iters})
@@ -151,9 +160,26 @@ def e2_penalty(n=33):
     # action chosen in any state
     lam_zero = next((p["lambda"] for p in pts if p["Cviol"] < 1e-9), None)
     lam_glob = next((p["lambda"] for p in pts if p["excluded_states"] == 0), None)
+    crit = critical_penalty(env, M, C)
     return save("e2_penalty", {"delta": delta, "threshold": thr, "VI_star": VI,
                                "points": pts, "lambda_first_zero": lam_zero,
-                               "lambda_first_global": lam_glob})
+                               "lambda_first_global": lam_glob, **crit})
+
+
+def critical_penalty(env, M, C, h=1e-6):
+    """Exact critical penalty (Theorem V.1(b)): the largest advantage, under
+    V_I*, of a baseline-available excluded action,
+        lambda* = max_{(s,a): C_I(s,a)=1} [R(s,a) + gamma P_a V_I*(s) - V_I*(s)]^+.
+    Checked by solving the penalized MDP just below and just above it."""
+    VI = S.solve_exact(env, M).V
+    adv = (S.backup(env, VI) - VI[:, None])[C > 0]
+    lam = float(max(adv.max(), 0.0))
+    side = {}
+    for name, l in (("below", lam - h), ("above", lam + h)):
+        rl = S.solve_exact(env, env.A0, R=env.R - max(l, 0.0) * C)
+        side[name] = int((C[np.arange(env.S), rl.policy] > 0).sum())
+    return {"lambda_critical": lam, "excluded_states_below": side["below"],
+            "excluded_states_above": side["above"]}
 
 
 # ---------------------------------------------------------------------------
@@ -422,5 +448,103 @@ def e7_qlearning(steps=2_000_000, seeds=(0, 1, 2, 3, 4), every=50_000, lams=(1.0
     return save("e7_qlearning", out)
 
 
+# ---------------------------------------------------------------------------
+def e9_lifecycle(runs=300, T=500, t1=200, seed=9, latency=40):
+    """End-to-end versioned activation (Algorithm 1, Section VI-B) in closed
+    loop, from raw parser output to installed rule and replanned proposal.
+
+    A  valid tightening: the wet-floor rule arrives at t1; the gate enforces
+       it from the next decision while replanning is pending for `latency`
+       decisions. Compared with a design without a gate, where the rule takes
+       effect only with the revised proposal.
+    B  rejected instructions: an ambiguous instruction (no condition) at t1
+       is rejected by the validator, a conflicting one at t1+20 by the static
+       check; the system stays on hold until a valid clarification at t1+40.
+    C  out-of-order planner results: the wet-floor rule at t1 (replanning
+       takes `latency` decisions), then the proximity rule is restored at
+       t1+20 (replanning takes 10). The older result arrives after the newer
+       one. A versioned store discards it; a naive store installs it.
+    """
+    from icmdp.activation import Compiled, run_lifecycle
+    from icmdp.runtime import audit_compliant
+    env, rule, M, C = setup()
+    ctx = invariant_levels(env)["bounds+free+doorway"]
+    raw = {k: v[1] for k, v in rules.INSTRUCTIONS.items()}
+    g0 = spec.validate(raw["prox"], ctx)
+    prox3 = [{"type": "prohibit", "actions": list(FAST),
+              "when": {"atom": {"field": "dhum", "op": "<=", "value": 3, "unit": "m"}}}]
+    no_wait_near = [{"type": "prohibit", "actions": ["Wait"],
+                     "when": {"atom": {"field": "dhum", "op": "<=", "value": 0.5, "unit": "m"}}}]
+    conflict = raw["prox"] + raw["halt"] + no_wait_near
+    scenarios = {
+        "A_tighten": ({t1: raw["wet"]}, {t1: latency}),
+        "B_reject": ({t1: raw["no_condition"], t1 + 20: conflict, t1 + 40: prox3},
+                     {t1 + 40: latency}),
+        "C_out_of_order": ({t1: raw["wet"], t1 + 20: raw["prox"]},
+                           {t1: latency, t1 + 20: 10}),
+    }
+    arms = {"A_tighten": {"gate": dict(versioned=True, gated=True),
+                          "no_gate": dict(versioned=True, gated=False)},
+            "B_reject": {"gate": dict(versioned=True, gated=True)},
+            "C_out_of_order": {"versioned": dict(versioned=True, gated=True),
+                               "naive": dict(versioned=False, gated=True)}}
+    memo = Compiled(env, ctx)
+    out = {"runs": runs, "T": T, "t1": t1, "latency": latency, "scenarios": {}}
+    for name, (events, durations) in scenarios.items():
+        res = {}
+        for arm, kw in arms[name].items():
+            rng = np.random.default_rng(seed)
+            acc = {k: np.zeros(T) for k in ("violation", "hold", "deliveries",
+                                            "repair", "mismatch", "fast")}
+            audit_ok, discarded, statuses, act_ms, s_at = True, 0, None, [], []
+            for _ in range(runs):
+                r = run_lifecycle(env, ctx, g0, events, T, rng, durations=durations,
+                                  memo=memo, **kw)
+                for k in acc:
+                    acc[k] += r["series"][k]
+                audit_ok &= audit_compliant([e for e in r["audit"] if "executed" in e])
+                discarded += r["discarded"]
+                statuses = [(a["status"], a.get("relation")) for a in r["activations"]]
+                act_ms += [a.get("total_ms") for a in r["activations"] if "total_ms" in a]
+                s_at.append(int(r["states"][t1]))
+            acc = {k: (v / runs) for k, v in acc.items()}
+            def win(k, a, b):
+                return float(acc[k][a:b].mean())
+            res[arm] = {
+                "statuses": statuses, "discarded_per_run": discarded / runs,
+                "audit_compliant_all_runs": bool(audit_ok),
+                "activation_ms_median": float(np.median(act_ms)) if act_ms else None,
+                "viol_before": win("violation", 0, t1),
+                "viol_interval": win("violation", t1, t1 + latency + 1),
+                "viol_after": win("violation", t1 + latency + 1, T),
+                "hold_decisions": float(acc["hold"].sum()),
+                "hold_window": [int(x) for x in np.nonzero(acc["hold"] > 0.999)[0]],
+                "repair_interval": win("repair", t1, t1 + latency + 1),
+                "repair_after": win("repair", t1 + latency + 1, T),
+                "mismatch_after": win("mismatch", t1 + latency + 1, T),
+                "fast_after": win("fast", t1 + latency + 1, T),
+                "deliv_per_1000_after": 1000 * win("deliveries", t1 + latency + 1, T),
+                "series": {k: v.tolist() for k, v in acc.items()},
+            }
+            if name == "A_tighten" and arm == "gate":
+                # exact values at the states reached when the instruction
+                # arrives (not from rho): stale repair vs the new optimum
+                M2 = memo.masks[spec.validate(raw["wet"], ctx)][1]
+                V1 = S.solve_exact(env, M); V2 = S.solve_exact(env, M2)
+                Vst = S.evaluate(env, S.one_hot(env, S.gate_policy(V1.Q, M2)))
+                idx = np.array(s_at)
+                res[arm]["V_new_at_switch"] = float(V2.V[idx].mean())
+                res[arm]["V_stale_at_switch"] = float(Vst[idx].mean())
+                res[arm]["V_new_rho"] = float(V2.V @ env.rho)
+                res[arm]["V_stale_rho"] = float(Vst @ env.rho)
+        out["scenarios"][name] = res
+        print(name, {a: (res[a]["statuses"], res[a]["viol_interval"], res[a]["hold_decisions"],
+                         res[a]["discarded_per_run"], res[a]["deliv_per_1000_after"])
+                     for a in res}, flush=True)
+    out["planner"] = [{"iters": v.iters, "seconds": v.seconds} for v in memo.plans.values()]
+    return save("e9_lifecycle", out)
+
+
 ALL = {"e1": e1_baselines, "e2": e2_penalty, "e3": e3_gap, "e4": e4_updates,
-       "e5": e5_noise, "e6": e6_static, "e7": e7_qlearning}
+       "e5": e5_noise, "e6": e6_static, "e7": e7_qlearning,
+       "e9": e9_lifecycle}

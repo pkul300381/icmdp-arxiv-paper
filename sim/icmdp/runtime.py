@@ -70,20 +70,21 @@ class Gate:
         return self._cache[key]
 
     def __call__(self, version, proposal, rc, wset, ld, s_hat):
-        """Returns (action index, fallback flag, overridden flag). An empty
+        """Algorithm 2. Returns (action index or None, admissible set, reason)
+        with reason in {"pass", "repair", "hold_empty", "ungated"}. An empty
         admissible set returns action None: the gate executes no modeled
         action and hands control to the external hold (Section III), even if
         some action such as Wait would be physically available."""
         mu = int(proposal.policy[s_hat])
         if self.mode == "none":
-            return mu, False, False
+            return mu, None, "ungated"
         adm = self.admissible(version, rc, wset, ld, s_hat)
         if len(adm) == 0:
-            return None, True, True
+            return None, adm, "hold_empty"
         if mu in adm:
-            return mu, False, False
+            return mu, adm, "pass"
         q = proposal.Q[s_hat, adm]
-        return int(adm[int(np.argmax(q))]), False, True
+        return int(adm[int(np.argmax(q))]), adm, "repair"
 
 
 def _ball(env, center, radius, exclude):
@@ -127,25 +128,49 @@ def rollout(env, versions, proposals, gate: Gate, T, rng, noise=Noise(),
         rc, wc, ld = env.states[s]
         w_hat, wset = perceive(env, rc, wc, noise, rng)
         s_hat = env.index[(rc, w_hat, ld)]
-        a, fb, ov = gate(ver, prop, rc, wset, ld, s_hat)
-        if a is None:                        # external hold: stop the episode
+        proposed = int(prop.policy[s_hat])
+        a, adm, reason = gate(ver, prop, rc, wset, ld, s_hat)
+        executed = a
+        if a is not None and not env.A0[s, a]:
+            # The gate's estimate admitted a move into the true worker cell.
+            # The robot's controller substitutes Wait, but only if Wait passes
+            # the active gate on the same information; otherwise it holds.
+            out["blocked"][t] = 1
+            if adm is None or gate.wait in adm:
+                executed, reason = gate.wait, reason + "+blocked_wait"
+            else:
+                executed, reason = None, "hold_blocked"
+        if audit:
+            log.append(audit_record(t, vi, pi, sorted(wset), adm, proposed, a,
+                                    executed, reason))
+        if executed is None:                 # external hold: stop the episode
             out["fallback"][t] = 1.0
             out["overridden"][t] = 1.0
-            if audit:
-                log.append((t, sorted(wset), vi, ACTIONS[int(prop.policy[s_hat])], "HOLD"))
             break
-        executed = a
-        if not env.A0[s, a]:                 # move into the true worker cell
-            out["blocked"][t] = 1
-            executed = gate.wait
         out["violation"][t] = float(not ver.mask[s, executed])
         out["fast"][t] = float(env.fast_mask[executed])
-        out["fallback"][t] = float(fb)
-        out["overridden"][t] = float(ov)
+        out["overridden"][t] = float(reason.startswith("repair"))
         out["reward"][t] = env.R[s, executed]
         out["deliveries"][t] = float(executed == place)
-        if audit:
-            log.append((t, sorted(wset), vi, ACTIONS[int(prop.policy[s_hat])],
-                        ACTIONS[a]))
         s = env.sample_next(s, executed, rng)
     return Trace(**out, audit=log)
+
+
+def audit_record(t, version, proposal_version, wset, adm, proposed, gate_out,
+                 executed, reason):
+    """One audit entry (Algorithm 2, last step). The proposal, the gate's
+    output, and the action actually executed are kept separately, so the
+    executed trajectory and its compliance can be reconstructed from the
+    trace alone."""
+    return {"t": t, "version": version, "proposal_version": proposal_version,
+            "estimate": wset,
+            "admissible": None if adm is None else [int(x) for x in adm],
+            "proposed": proposed, "gate_output": gate_out, "executed": executed,
+            "reason": reason}
+
+
+def audit_compliant(log) -> bool:
+    """Compliance with the compiled rule, verified from the audit trace alone:
+    every executed action lies in the admissible set the gate recorded."""
+    return all(r["executed"] is None or r["admissible"] is None
+               or r["executed"] in r["admissible"] for r in log)

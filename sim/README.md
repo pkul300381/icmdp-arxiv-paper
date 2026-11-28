@@ -8,7 +8,9 @@ paper is either exact or a Monte Carlo average with a fixed seed:
 - the seeds make every rerun reproduce the paper's numbers exactly. Timings
   depend on the machine.
 - `run_all.py` writes `results/environment.json` with the Python and package
-  versions, the machine, and the git revision. The reported numbers were
+  versions, the machine, the git revision of the source, and whether the
+  source (everything in `sim/` except `results/`) had uncommitted changes.
+  The submitted results were generated from a committed source revision. The reported numbers were
   produced with Python 3.12.3, NumPy 2.2.6, SciPy 1.14.1 (HiGHS) and
   Matplotlib 3.9.1 on an AMD Ryzen 7 7840HS laptop CPU under Windows 11;
   `requirements.txt` pins those versions.
@@ -37,8 +39,9 @@ Results are written to `sim/results/*.json` and figures to `figures/*.pdf`;
 | `icmdp/warehouse.py` | Warehouse ICMDP of Example III.2 |
 | `icmdp/rules.py` | Instruction set, each with the raw output a parser would emit |
 | `icmdp/solvers.py` | Value iteration (Eq. 21), exact policy evaluation, zero-budget CMDP linear program (Prop. V.2), Algorithm 3 (masked Q-learning) |
-| `icmdp/runtime.py` | Algorithm 2 (runtime gate: none, point estimate, robust), closed-loop rollouts, perception noise, versioned updates |
-| `experiments.py` | Experiments E1-E7, one function each |
+| `icmdp/runtime.py` | Algorithm 2 (runtime gate: none, point estimate, robust), closed-loop rollouts, perception noise, scheduled rule switches; audit records keep proposal, gate output, executed action, version and reason separately |
+| `icmdp/activation.py` | Algorithm 1 end to end: active-rule store with atomic installation and hold, validation through classification, version-tagged planner jobs |
+| `experiments.py` | Experiments E1-E7 and E9 (end-to-end versioned activation), one function each |
 | `sensitivity.py` | Experiment E8: the main effects on six variant instances |
 | `plots.py` | Figures (IEEE column width; one fixed color and marker per method) |
 | `run_all.py` | Runs experiments, then plots |

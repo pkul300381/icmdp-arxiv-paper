@@ -45,6 +45,7 @@ def run_variant(kw):
         if (C[np.arange(env.S), rl.policy] > 0).sum() == 0:
             lam_glob = float(lam)
             break
+    crit = E.critical_penalty(env, M, C)["lambda_critical"]
     rule2 = E.compile_instr(env, "wet", version=1)
     M2 = env.mask(rule2)
     V2 = S.solve_exact(env, M2)
@@ -52,7 +53,7 @@ def run_variant(kw):
     Vs = float(S.evaluate(env, S.one_hot(env, stale)) @ env.rho)
     return {"S": env.S, "V0": float(r0.V @ env.rho), "VI": VI, "Vgate": Vg,
             "gap_pct": 100 * (VI - Vg) / abs(VI), "threshold": thr,
-            "lambda_first_ok": lam_ok, "lambda_first_global": lam_glob, "V2": float(V2.V @ env.rho), "V_stale": Vs}
+            "lambda_first_ok": lam_ok, "lambda_first_global": lam_glob, "lambda_critical": crit, "V2": float(V2.V @ env.rho), "V_stale": Vs}
 
 
 def e8_sensitivity():
