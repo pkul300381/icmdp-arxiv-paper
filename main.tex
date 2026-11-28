@@ -893,7 +893,7 @@ action values $Q$ used to repair a rejected proposal.
 
 \begin{algorithm}[!t]
 \caption{Intent activation (slow timescale)}
-\label{alg:activation}
+\label{alg:activation}\small
 \begin{algorithmic}[1]
 \Require message $l$ on the instruction channel; grounding context $x$;
   active version $v$ with specification $g^{(v)}$ and rule $I^{(v)}$;
@@ -910,29 +910,26 @@ action values $Q$ used to repair a rejected proposal.
 \EndIf
 \State $I_{\mathrm{new}}\gets c(g)$
 \If{$\Phi^g_\emptyset$ has a satisfying assignment $\sigma$}
-  \State report $\sigma$ as a potential conflict under $\iota_x$;
-  \Return $I^{(v)}$
-  \Comment{Thm.~\ref{thm:static}; review or refine $\iota_x$}
+  \State report $\sigma$ as a potential conflict; \Return $I^{(v)}$
+  \Comment{Thm.~\ref{thm:static}}
 \EndIf
-\State flag vacuous and redundant prohibitions for confirmation
-\If{$\cA_0(s_t)\cap I_{\mathrm{new}}(s_t)=\emptyset$ or forward
-  feasibility fails}
+\State flag vacuous and redundant prohibitions to the user
+\If{$\cA_0(s_t)\cap I_{\mathrm{new}}(s_t)=\emptyset$ or not forward-feasible}
   \State invoke the fallback; \Return $I^{(v)}$
 \EndIf
-\State label the update tightening if $g\preceq g^{(v)}$, loosening if
-  $g^{(v)}\preceq g$
+\State classify: tightening if $g\preceq g^{(v)}$, loosening if $g^{(v)}\preceq g$
 \State atomically $I^{(v+1)}\gets I_{\mathrm{new}}$; archive $I^{(v)}$;
   $t_{\mathrm{a}}\gets$ now
-\State leave hold; start value iteration~\eqref{eq:intent_vk} asynchronously from
-  $V^*_{I^{(v)}}$ as a job tagged $v+1$
-  \Comment{install its result only while $v+1$ is active}
+\State leave hold; replan by~\eqref{eq:intent_vk} from $V^*_{I^{(v)}}$ as job $v{+}1$
+  \Comment{async.}
+\State install the job's result only while $v{+}1$ is active
 \State \Return $I^{(v+1)}$
 \end{algorithmic}
 \end{algorithm}
 
 \begin{algorithm}[!t]
 \caption{Runtime admissibility gate at decision time $t$ (fast timescale)}
-\label{alg:gate}
+\label{alg:gate}\small
 \begin{algorithmic}[1]
 \Require state estimate $\hat{\cS}_t\ni s_t$ (Assumption~\ref{as:setobs};
   $\hat{\cS}_t=\{s_t\}$ under Assumption~\ref{as:obs}) with point estimate
@@ -952,8 +949,7 @@ action values $Q$ used to repair a rejected proposal.
   \State $a_t\gets\argmax_{a\in\hat{\cA}}Q(\hat{s}_t,a)$
   \Comment{repair, cf.~\eqref{eq:gate_policy}}
 \EndIf
-\State append $(t,\hat{\cS}_t,v,\hat{\cA},\mu(\hat{s}_t),a_t)$ to the audit
-  trace
+\State append $(t,\hat{\cS}_t,v,\hat{\cA},\mu(\hat{s}_t),a_t)$ to the audit trace
 \State \Return $a_t$
 \end{algorithmic}
 \end{algorithm}
