@@ -452,7 +452,7 @@ ChatGPT, adopted (each one sentence to one paragraph):
 
 Not adopted: new benchmarks, stronger runtime baselines, a larger multi-model parser study, Z3 comparison and real concurrency experiments (future work, not this round); three-contribution restructure, research questions and a new title (churn); solver-timeout and invalid-Q handling (implementation detail; our exhaustive check is complete).
 
-Open, for the authors: IEEE requires disclosure of AI-generated content in the acknowledgments; decide the wording. Consider a Zenodo DOI for the code release.
+Deferred by the user (2026-11-28): the AI-use disclosure is left out for now; the authors will review and revise the paper before finalization and decide it then. No Zenodo DOI for now.
 
 TBD
 
@@ -460,6 +460,8 @@ Pending
 1. Parser study: done with gpt-6.1-terra. Optional: add Claude (needs ANTHROPIC_API_KEY in the code repo's .env) and a Codex/other-model comparison; then update Table VI.
 3. Final proofread before submission, followed by a revision, humanizing and length-optimization pass. Venue: IEEE T-ASE is the working target; check its page limit (paper is 17 pages).
 6. Done: code repository public at github.com/b630-s/intent-constrained-mdp. Rotate the OpenAI key that was exposed.
+
+7. At finalization: the authors decide the IEEE AI-use disclosure (acknowledgments) after their own review and revision; optionally archive the code release with a DOI.
 
 Later
 4. More simulator realism if reviewers ask: several workers, a learned (non-tabular) policy, or a second task. E8 already covers six variant instances.
