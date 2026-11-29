@@ -33,3 +33,4 @@ output/
 
 # Humanizing drafts (local only)
 main_*.tex
+review_*.md

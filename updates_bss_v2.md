@@ -485,11 +485,35 @@ Not adopted: code-availability paragraph in place of the footnote (no gain); the
 3. Merged result verified against tag backup-2026-11-29: inline math, citations, references, labels, section headings, numbers, footnotes, all 54 theorem, proof, equation, algorithm, table, example and figure environments, and Assumptions A1-A5 unchanged. Words +0.4%, semicolons 191 -> 105, "rather than" 12 -> 2, no em dashes. Abstract 182 words; 18 pages.
 4. Drafting fix in Section IV-B: "Two further limits ... First," had no second item; now "The language has a second deliberate limit".
 
+2026-11-29 - Astra (ultra) and Fable reviews addressed
+
+Reviews: review_astra.md (R01-R27) and review_fable.md (F01-F29), both kept locally. Rule applied: no scope increase; claims narrowed or assumptions stated instead of adding machinery.
+
+Code repository (intent-constrained-mdp):
+1. R01: audit_compliant() no longer counts a decision without a recorded admissible set as compliant (the ungated arm of scenario A had passed the check while violating on 30.9% of decisions). Results regenerated in full from the new source revision.
+2. R26/F15/F25: figure lettering at 8 pt; legends moved or shortened so nothing overlaps; Fig. 6(a) axis uses V*_{I_2}.
+
+Paper, errors corrected:
+3. F01/R04: Algorithm 1 no longer has the unreachable fallback branch; text says an unsatisfiable feasibility formula already gives forward feasibility, and a deployment that accepts a potential conflict must check forward feasibility itself.
+4. R01/F12/R13: audit claims restricted to gated runs; one audit record (Algorithm 2, with proposal version and reason) used by Fig. 1 and Section VII-A; Fig. 1 gate box shows the robust set.
+5. F11/R05: the warm start gives upper bounds only for a tightening started from the exact old optimum; E4 checks are stated as numerical.
+6. F04/R15: activation latency taken from the released results, with the timed stages and mask caching stated.
+7. R06/R07/R08/F10: headline results carry their conditions (full support fails when an excluded action is reachable; the gate bound is for greedy repair of the unconstrained optimum or the old optimum after tightening; the penalty endpoint and the strict threshold for all optimal policies).
+8. R16, R17/F22, R18/F28, R10, R12, R14/F20, R19, R20: window denominators, the 6.5 ft witness [1.9812, 2], reported precision, the softmax-logits claim, validator versus parser, comparators and certificate size, the parser prompt, and the reproduction footnote.
+
+Paper, precision and presentation:
+9. F03: Definition VI.1 (versioned ICMDP). F14/R02: explicit rejection of unnamed removals; resolution stated as outside the core language and not exercised by the experiments. R03: one message at a time on the instruction channel. R09: pass-or-repair versus the stale argmax; Theorem VI.3(b) runtime clause under A1/A5.
+10. F05: abstract defines its symbols (194 words). F06: internal review comment removed from the preamble. F07/R27, F08/R11, F09, F19, F23, F24, F26, F29, F15 (version index nu, simplex P(A), absorbing state z), F25 (Fig. in running text), R21 (Safety Chip feedback; Table I column test).
+11. References: added Sha 2001, Wabersich et al. 2023, Yu et al. 2023, Ma et al. 2024, Raman et al. 2013, Massiani et al. 2023 (F16, R22); archival versions for Konighofer et al. and Pranger et al., pages for Lou et al. (R24, F27).
+12. Length: Section IV-B limits merged into one paragraph, preliminaries shortened. The paper is 19 pages.
+
+Not done here (submission copy, decided at finalization): F02/R23 T-ASE requirements (Note to Practitioners, double-anonymous PDF and code link, page limit); F17 full affiliations. Not changed: F21 (the gamma = 0 remark in the proof of Proposition V.3 is correct and Astra verified it); F18 larger cuts (Table II, Example V.4) left to the authors.
+
 TBD
 
 Pending
 1. Parser study: done with gpt-6.1-terra. Optional: add Claude (needs ANTHROPIC_API_KEY in the code repo's .env) and a Codex/other-model comparison; then update Table VI.
-3. Humanizing pass done (2026-11-29). Remaining: authors' own revision, length optimization, and a final proofread. Venue: IEEE T-ASE is the working target; check its page limit (paper is 18 pages).
+3. Humanizing pass done (2026-11-29). Remaining: authors' own revision, length optimization, and a final proofread. Venue: IEEE T-ASE is the working target; check its page limit (paper is 19 pages; Table II and Example V.4 are the main cut candidates).
 6. Done: code repository public at github.com/b630-s/intent-constrained-mdp. Rotate the OpenAI key that was exposed.
 
 7. At finalization: the authors decide the IEEE AI-use disclosure (acknowledgments) after their own review and revision; optionally archive the code release with a DOI.
