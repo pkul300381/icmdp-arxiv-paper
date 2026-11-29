@@ -34,3 +34,6 @@ output/
 # Humanizing drafts (local only)
 main_*.tex
 review_*.md
+
+# Local archive: review reports and humanizing drafts (never committed)
+archive/

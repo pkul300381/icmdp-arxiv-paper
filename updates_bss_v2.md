@@ -480,14 +480,14 @@ Not adopted: code-availability paragraph in place of the footnote (no gain); the
 
 2026-11-29 - Humanizing pass merged
 
-1. Plan in humanize_plan.md: three continuous blocks, prose only. Abstract to Section II (Parag), Sections III-VI (Baljeet), Section VII to the Conclusion (Subhabrata). Drafts were kept as local main_*.tex files (ignored by git).
+1. Plan in humanize_plan.md: three continuous blocks, prose only. Abstract to Section II (Parag), Sections III-VI (Baljeet), Section VII to the Conclusion (Subhabrata). Drafts are kept locally in archive/humanizing-2026-11-29/ (not in git).
 2. Each draft was reviewed against the baseline; changes that weakened a claim, dropped a hedge or qualifier, or changed a technical term were reverted (9 in block 1, 14 in block 3). An earlier draft of block 3 was replaced.
 3. Merged result verified against tag backup-2026-11-29: inline math, citations, references, labels, section headings, numbers, footnotes, all 54 theorem, proof, equation, algorithm, table, example and figure environments, and Assumptions A1-A5 unchanged. Words +0.4%, semicolons 191 -> 105, "rather than" 12 -> 2, no em dashes. Abstract 182 words; 18 pages.
 4. Drafting fix in Section IV-B: "Two further limits ... First," had no second item; now "The language has a second deliberate limit".
 
 2026-11-29 - Astra (ultra) and Fable reviews addressed
 
-Reviews: review_astra.md (R01-R27) and review_fable.md (F01-F29), both kept locally. Rule applied: no scope increase; claims narrowed or assumptions stated instead of adding machinery.
+Reviews: archive/reviews/2026-11-29_astra-ultra.md (R01-R27) and archive/reviews/2026-11-29_fable.md (F01-F29), kept locally (not in git). Rule applied: no scope increase; claims narrowed or assumptions stated instead of adding machinery.
 
 Code repository (intent-constrained-mdp):
 1. R01: audit_compliant() no longer counts a decision without a recorded admissible set as compliant (the ungated arm of scenario A had passed the check while violating on 30.9% of decisions). Results regenerated in full from the new source revision.
