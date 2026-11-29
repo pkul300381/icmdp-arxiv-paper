@@ -527,6 +527,8 @@ Review: archive/reviews/2026-11-29_astra-ultra-round2.md (B01-B12, minor revisio
 12. B12: 191.9 and 44.9 ms.
 Still 19 pages. B11 (anonymized T-ASE copy, Note to Practitioners) remains for the submission copy.
 
+2026-11-29 - Astra readiness check (archive/reviews/2026-11-29_astra-readiness.md): verdict "proceed to submission preparation". Applied its two wording fixes: Theorem VI.3(d) described as bounding the loss if the stale policy is retained (Section VII-C), and the equation in Definition IV.1 scoped to complete replacement specifications, with the resolver's output compiled for edits. Remaining for upload: anonymized T-ASE copy, Note to Practitioners, cover letter and supplementary files.
+
 TBD
 
 Pending

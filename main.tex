@@ -1028,7 +1028,7 @@ An \emph{LLM-based intent parser}, deterministic validator, and deterministic
   c : \cG_x^{\mathrm{val}}\to\cR.
   \label{eq:llm_map}
 \end{equation}
-For an accepted instruction,
+For an accepted instruction that supplies a complete replacement specification,
 \begin{equation}
   g_{l,x}=v_x\!\left(f_\phi(l,x)\right)\neq\bot,
   \qquad
@@ -1041,9 +1041,9 @@ evaluate the reusable function $I_{l,x}(s)$ at hypothetical or observed
 states.
 \end{definition}
 
-Here $g_{l,x}$ is the complete specification to activate. An instruction that
-edits the active rule is first resolved against it
-(Section~\ref{subsec:update_protocol}).
+An instruction that instead edits the active rule is first resolved against it
+(Section~\ref{subsec:update_protocol}), and the compiler receives the
+resolver's output in place of $g_{l,x}$.
 
 The core language is deliberately small. A validated specification is a finite
 set of prohibitions,
@@ -2186,8 +2186,9 @@ revised proposal arrived 40 decisions later. In decisions 200--240 no decision
 behind the gate violated the active rule, and the gate repaired the proposal at
 77\% of them. Without the gate, the rule took effect only when the revised
 proposal arrived, and the robot executed a prohibited fast move at 31\% of
-decisions 200--240 (Fig.~\ref{fig:updates}(b)). Compliance during
-replanning still carried a cost, which Theorem~\ref{thm:updates}(d) bounds.
+decisions 200--240 (Fig.~\ref{fig:updates}(b)).
+Theorem~\ref{thm:updates}(d) bounds the value loss if the stale repair policy
+is retained.
 From the states reached when the instruction arrived, keeping the gated stale
 policy indefinitely would give a mean discounted value of 1.25, against 4.29 for
 the new optimum (from $\rho$, $-0.56$ against 3.49); the protocol replaced it
