@@ -30,3 +30,6 @@ output/
 # Local secrets
 .env
 .env.*
+
+# Humanizing drafts (local only)
+main_*.tex

@@ -478,11 +478,18 @@ Not adopted: code-availability paragraph in place of the footnote (no gain); the
 
 1. Subsection IX-D deleted: each item was already stated in Threats to Validity, Limitations, Section IV-B or the Conclusion, and its three references are cited elsewhere.
 
+2026-11-29 - Humanizing pass merged
+
+1. Plan in humanize_plan.md: three continuous blocks, prose only. Abstract to Section II (Parag), Sections III-VI (Baljeet), Section VII to the Conclusion (Subhabrata). Drafts were kept as local main_*.tex files (ignored by git).
+2. Each draft was reviewed against the baseline; changes that weakened a claim, dropped a hedge or qualifier, or changed a technical term were reverted (9 in block 1, 14 in block 3). An earlier draft of block 3 was replaced.
+3. Merged result verified against tag backup-2026-11-29: inline math, citations, references, labels, section headings, numbers, footnotes, all 54 theorem, proof, equation, algorithm, table, example and figure environments, and Assumptions A1-A5 unchanged. Words +0.4%, semicolons 191 -> 105, "rather than" 12 -> 2, no em dashes. Abstract 182 words; 18 pages.
+4. Drafting fix in Section IV-B: "Two further limits ... First," had no second item; now "The language has a second deliberate limit".
+
 TBD
 
 Pending
 1. Parser study: done with gpt-6.1-terra. Optional: add Claude (needs ANTHROPIC_API_KEY in the code repo's .env) and a Codex/other-model comparison; then update Table VI.
-3. Final proofread before submission, followed by a revision, humanizing and length-optimization pass. Venue: IEEE T-ASE is the working target; check its page limit (paper is 17 pages).
+3. Humanizing pass done (2026-11-29). Remaining: authors' own revision, length optimization, and a final proofread. Venue: IEEE T-ASE is the working target; check its page limit (paper is 18 pages).
 6. Done: code repository public at github.com/b630-s/intent-constrained-mdp. Rotate the OpenAI key that was exposed.
 
 7. At finalization: the authors decide the IEEE AI-use disclosure (acknowledgments) after their own review and revision; optionally archive the code release with a DOI.
