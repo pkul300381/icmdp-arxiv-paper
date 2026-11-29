@@ -529,6 +529,8 @@ Still 19 pages. B11 (anonymized T-ASE copy, Note to Practitioners) remains for t
 
 2026-11-29 - Astra readiness check (archive/reviews/2026-11-29_astra-readiness.md): verdict "proceed to submission preparation". Applied its two wording fixes: Theorem VI.3(d) described as bounding the loss if the stale policy is retained (Section VII-C), and the equation in Definition IV.1 scoped to complete replacement specifications, with the resolver's output compiled for edits. Remaining for upload: anonymized T-ASE copy, Note to Practitioners, cover letter and supplementary files.
 
+2026-11-29 - Voice pass: three sentences in the authors' voice confirmed true by the authors (Section VII-C: the 160x penalty gap, the small warm-start saving, a never-violating gate nearly stopping the robot); Discussion and Conclusion rewritten with each condition stated once; review-round sentences in Sections IV-C, VI-B and VII-A merged into their paragraphs. Math, numbers, citations, labels and all formal environments unchanged; 19 pages.
+
 TBD
 
 Pending

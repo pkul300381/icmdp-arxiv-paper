@@ -1272,10 +1272,10 @@ rejects every potential conflict. A deployment that instead accepts a conflict
 it believes unreachable must check that the current state is forward-feasible,
 which requires a transition model and reachability reasoning. Additional
 invariants in $\iota_x$ make the checks less conservative
-(Section~\ref{sec:evaluation}). The theorem assumes exact rational arithmetic.
-Our released checker converts units and chooses representatives in floating
-point; it gave the expected result on every reported input, but exact
-certification for all decimal inputs would need exact rational constants. The analysis needs the
+(Section~\ref{sec:evaluation}). One caveat concerns arithmetic: the theorem works with exact rationals, whereas
+our released checker converts units and picks representatives in floating
+point. It gave the expected result on every input we report, but certifying
+arbitrary decimal inputs exactly would need exact rational constants. The analysis needs the
 compiled rule to be a symbolic object in a decidable language, so it is not
 available when an LLM selects actions or emits arbitrary guard code directly.
 
@@ -1821,28 +1821,28 @@ before stopping, because an instruction such as ``never stop in a doorway''
 cannot govern it.
 
 Algorithm~\ref{alg:activation} then validates, compiles, and statically
-checks the candidate under a new version, records which of the inclusions
-$g\preceq g^{(\nu)}$ and $g^{(\nu)}\preceq g$ it certifies, and activates it
-atomically. Both together certify equivalence; if neither holds, the order
-stays unresolved, since the invariant may admit field combinations that no
-state realizes. A candidate that fails any step is never partially installed: the
-system remains on hold and asks for clarification or escalates, and the
-previous rule is kept for rollback and audit but is not treated as evidence of
-compliance with the new instruction. A rejected message, or a version
-superseded early, lacks some latencies of Definition~\ref{def:latencies}. The
-candidate is always the
-complete specification to be enforced: an instruction that adds a restriction
-is composed with the active one by union (Lemma~\ref{lem:compiler_algebra}(b)),
-and one that lifts or changes a restriction names the prohibitions it
-removes, so no earlier restriction disappears unless an instruction says so.
-The core language has no removal operation, so resolution is a step outside
-it: it takes the validated message, the active specification, and the
-prohibitions the operator explicitly authorized to drop, and it returns a
-complete specification. Our implementation takes complete specifications
-directly. The channel processes one message at a time, until its candidate is
-activated or rejected, so each candidate is resolved against the version in
-force. The hold is released only on activation; after a rejection it stays
-until a valid instruction arrives.
+checks the candidate under a new version and activates it atomically. Along the
+way it records which of the inclusions $g\preceq g^{(\nu)}$ and
+$g^{(\nu)}\preceq g$ it can certify. Both together mean the two rules are
+equivalent. If neither holds, the order is left unresolved, because the
+invariant may admit field combinations that no state realizes. A candidate
+that fails any step is never partially installed. The system stays on hold and
+asks for clarification or escalates, and the previous rule is kept for rollback
+and audit, though not as evidence of compliance with the new instruction. A
+rejected message never acquires the latencies of
+Definition~\ref{def:latencies}, and neither does a version superseded before
+they end. The candidate is always the complete specification to be enforced. An
+instruction that adds a restriction is composed with the active one by union
+(Lemma~\ref{lem:compiler_algebra}(b)). One that lifts or changes a restriction
+must name the prohibitions it removes, so no earlier restriction disappears
+silently. Because the core language has no removal operation, this resolution
+happens outside it: it takes the validated message, the active specification,
+and the prohibitions the operator authorized to drop, and returns a complete
+specification.
+Messages on the channel are handled one at a time, each until its candidate is
+activated or rejected, so every candidate is resolved against the version in
+force. Only an activation releases the hold; after a rejection the robot stays
+on hold until a valid instruction arrives.
 Because validation cannot establish what the operator meant
 (Assumption~\ref{as:spec}), the validated specification can also be rendered
 deterministically, as actions, conditions, and relation to the active rule,
@@ -2024,11 +2024,9 @@ This never occurred in the reported experiments. A gate using an estimated state
 can admit a move into the worker's true cell. The controller then substitutes
 $\operatorname{Wait}$ if $\operatorname{Wait}$ passes the same gate. Otherwise the
 robot holds. We count these \emph{blocked} moves. For each decision the audit
-trace stores the record of Algorithm~\ref{alg:gate}, with the estimate, the
-active and proposal versions, the admissible set, the proposed and authorized
-actions, and the reason, together with the action the controller executed.
-For gated decisions, each authorized action can be replayed against the
-recorded admissible set.
+trace stores the record of Algorithm~\ref{alg:gate} and, next to it, the
+action the controller actually executed. For gated decisions, the authorized
+action can then be replayed against the recorded admissible set.
 
 \subsection{Methods and Metrics}
 \label{subsec:planned_evaluation}
@@ -2105,7 +2103,8 @@ numerical precision. We solved the penalized MDP at $\lambda_I^*\mp10^{-6}$. Jus
 below the threshold, the optimum takes an excluded action in one state. Just above
 it and thereafter, it takes none and coincides with the ICMDP optimum, as part~(a)
 predicts. The critical penalty is smaller by a factor of 160 than the worst-case
-bound $\Delta/(1-\gamma)=202$. The first compliant optimum on our grid occurs at
+bound $\Delta/(1-\gamma)=202$. We had not expected the gap to be this large.
+The first compliant optimum on our grid occurs at
 $1.44$. The compiled rule requires no such tuning.
 
 \begin{figure}[!t]
@@ -2219,7 +2218,8 @@ We compared warm and cold starts for replanning in Fig.~\ref{fig:updates}(a).
 The warm-started iterates decreased monotonically, stayed above $V^*_{I_2}$,
 and kept their error below $\gamma^k\lVert V^*_{I_1}-V^*_{I_2}\rVert_\infty$,
 all checked numerically to the solver tolerance. The warm start saved only 11\% of the
-iterations (304 against 343 to tolerance $10^{-6}$). Here $V^*_{I_1}$ is only
+iterations (304 against 343 to tolerance $10^{-6}$), less than we had
+expected. Here $V^*_{I_1}$ is only
 about twice as close to $V^*_{I_2}$ as the zero function. Its main benefit here
 is that every iterate is an upper bound on $V^*_{I_2}$, because the update is a
 tightening started from the old optimum.
@@ -2245,7 +2245,9 @@ admitted a move into the worker's true cell, and the controller substituted
 $\operatorname{Wait}$. The robust gate in Algorithm~\ref{alg:gate} had no
 violations or blocked moves at any noise level, as part~(a) guarantees. Paired
 with the exact-state ICMDP policy, however, it reduced throughput from 46 to 30
-deliveries at $e=0.5$~m and to under 2 at $e\geq1.5$~m. The policy kept proposing
+deliveries at $e=0.5$~m and to under 2 at $e\geq1.5$~m. We had not expected a
+gate that never violated the rule to come this close to stopping the robot.
+The policy kept proposing
 a route past the worker. The gate overrode 26--90\% of its proposals.
 
 To measure how much throughput planning could recover, we kept the robust gate and
@@ -2418,30 +2420,32 @@ a preliminary illustration with limited precision.
 
 The theory and the simulation make one argument: a planner that overlooks
 future exclusions can lose value even when its runtime gate enforces every
-decision. A finite penalty above the critical penalty $\lambda_I^*$
-makes every optimal policy comply, and below it none does. The constrained
-optimum determines this threshold, which reaches
-$\Delta/(1-\gamma)$ in the worst case (Theorem~\ref{thm:penalty},
-Fig.~\ref{fig:penalty}). Even with a compliant optimum, exploration still took
-excluded actions during learning ($\lambda=10$ in Fig.~\ref{fig:qlearning}). An
-expected-cost CMDP with zero budget is exact on reachable trajectories
-(Proposition~\ref{prop:cmdp_encoding}). The admissible set remains implicit in the
-linear program or Lagrangian, and full-support policies cannot meet that budget
-when an excluded action is reachable (Proposition~\ref{prop:full_support}).
+decision. The alternatives show where that value goes. A finite penalty depends
+on a threshold set by the constrained optimum: above the critical penalty
+$\lambda_I^*$ every optimal policy complies, below it none does, and the
+threshold reaches $\Delta/(1-\gamma)$ in the worst case
+(Theorem~\ref{thm:penalty}, Fig.~\ref{fig:penalty}). Even with a compliant
+optimum, exploration still took excluded actions during learning ($\lambda=10$
+in Fig.~\ref{fig:qlearning}). A zero-budget CMDP is exact on reachable
+trajectories (Proposition~\ref{prop:cmdp_encoding}), but the admissible set
+stays implicit in the linear program or Lagrangian, and a full-support policy
+cannot meet that budget once an excluded action is reachable
+(Proposition~\ref{prop:full_support}).
 
 A runtime gate can enforce the rule even when the planner overlooks the rule's
-effect on future actions. When it greedily repairs the unconstrained optimal
-policy, its loss is at most $\gamma\Delta/(1-\gamma)$, about 192 here. In our
-warehouse the loss from $\rho$ was 0.70, or 11.8\%, rising to 20.1\% for the
-most stationary worker we tested (Fig.~\ref{fig:gap}). The update experiment showed why the rule version matters
-too. Installing a planner result for a superseded version, without a version
-check, cost a third of the deliveries. Under perception noise, the robust gate
-alone cut deliveries from 46 to 30 per 1000 decisions at $e=0.5$~m and nearly
-stopped them at $e\geq1.5$~m. A planner using the same robust sets retained most of the throughput
-(Fig.~\ref{fig:noise}). We used existing solvers throughout. The differences arose
-from which components had access to the rule and its current version. In our
-experience, the practical lesson is that the component choosing actions, not
-only the one executing them, should see the rule.
+effect on future actions, but at a price. For greedy repair of the
+unconstrained optimal policy, that price is at most $\gamma\Delta/(1-\gamma)$,
+about 192 here. In our warehouse the loss from $\rho$ was 0.70, or 11.8\%, and
+it rose to 20.1\% for the most stationary worker we tested (Fig.~\ref{fig:gap}).
+Versions matter as well: installing a planner result for a superseded version,
+without a version check, cost a third of the deliveries. Under perception noise,
+the robust gate alone cut deliveries from 46 to 30 per 1000 decisions at
+$e=0.5$~m and nearly stopped them at $e\geq1.5$~m, while a planner using the
+same robust sets kept most of the throughput (Fig.~\ref{fig:noise}). All of
+this used existing solvers; the differences came from which components had
+access to the rule and its current version. In our experience, the practical
+lesson is that the component choosing actions, not only the one executing them,
+should see the rule.
 
 \subsection{Threats to Validity}
 \label{subsec:validity}
@@ -2505,15 +2509,16 @@ instructed restrictions, and their versions change on similar timescales, and
 testing the model there is future work.
 
 We characterized the alternatives exactly. Above a critical penalty, which
-reaches $\Delta/(1-\gamma)$ in the worst case, every optimal policy complies. Full-support policies cannot meet the equivalent zero-budget
-constraint when an excluded action is reachable. A gate that greedily repairs
-the unconstrained optimal policy, or the old optimum after a tightening, can
-lose up to the sharp bound $\gamma\Delta/(1-\gamma)$. We observed
-each effect in the warehouse simulation and exercised versioned activation end to
-end. In a preliminary parser study on 50 author-written instructions, the system
-accepted no incorrect rule. Validation alone cannot establish that the compiled
-rule matches the user's meaning. Tests with operators' own phrasing, real
-perception, and a physical robot remain open.
+reaches $\Delta/(1-\gamma)$ in the worst case, every optimal policy complies.
+Once an excluded action is reachable, no full-support policy meets the
+equivalent zero-budget constraint. A gate that greedily repairs the
+unconstrained optimum, or the old optimum after a tightening, can lose up to
+the sharp bound $\gamma\Delta/(1-\gamma)$. The warehouse simulation showed
+each effect, and versioned activation ran end to end. In a preliminary parser
+study on 50 author-written instructions, the system accepted no incorrect rule.
+Still, validation alone cannot establish that the compiled rule matches what
+the user meant, and tests with operators' own phrasing, real perception, and a
+physical robot remain open.
 
 % -----------------------------------------------------------------------
 %  Bibliography
