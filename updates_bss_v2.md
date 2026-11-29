@@ -509,6 +509,24 @@ Paper, precision and presentation:
 
 Not done here (submission copy, decided at finalization): F02/R23 T-ASE requirements (Note to Practitioners, double-anonymous PDF and code link, page limit); F17 full affiliations. Not changed: F21 (the gamma = 0 remark in the proof of Proposition V.3 is correct and Astra verified it); F18 larger cuts (Table II, Example V.4) left to the authors.
 
+2026-11-29 - Astra round 2 and authors' motivation
+
+Review: archive/reviews/2026-11-29_astra-ultra-round2.md (B01-B12, minor revision), kept locally (not in git).
+
+1. Authors' motivation added (Introduction, second paragraph): the work grew out of experiments with agentic AI for e-commerce workflows; recognizing intent was not enough, later decisions had to respect stated, changing restrictions. One sentence in the Conclusion ties back to those workflows as future work; one sentence in Section VIII-A gives the authors' practical lesson.
+2. B01: Section IV-C states that Theorem IV.4 assumes exact rational arithmetic and that the released checker works in floating point.
+3. B02: the protocol records which inclusions are certified; neither leaves the order unresolved.
+4. B03: Definition IV.1 is scoped to complete specifications; resolution of edits is an external step with the operator's authorized removals; E9 text names the checks it ran.
+5. B04: latencies are defined only when their end event occurs; Theorem VI.3(a) is stated per dispatched decision; the channel serializes messages until activation or rejection, and the hold is released only on activation.
+6. B05: "only above" removed from the critical-penalty headline (abstract, Section V-A, Conclusion). Abstract 189 words.
+7. B06: the 1.25 vs 4.29 comparison is described as the stale policy kept indefinitely; Theorem VI.3(d) as a bound on that policy's value.
+8. B07: Algorithm 2 outputs the authorized action; the audit trace also stores the controller's executed action.
+9. B08: the zero-budget CMDP comparison stated in its two precise senses; E7 says the final greedy policies had no discounted violations from rho.
+10. B09: Theorem V.5(b) described as one sufficient condition; the Discussion opener states the proven fact.
+11. B10: reproduction footnote names d31c629, 4784be4, 614e172 and 142cfd4, and how to repeat model calls.
+12. B12: 191.9 and 44.9 ms.
+Still 19 pages. B11 (anonymized T-ASE copy, Note to Practitioners) remains for the submission copy.
+
 TBD
 
 Pending
