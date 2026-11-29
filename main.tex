@@ -607,7 +607,11 @@ lifecycles. The platform fixes $\cA_0$. An operator supplies $I$, which is
 validated and checked on its own, can change without any change to $R$ or
 $\cP$, and is the object to which audit records attribute each exclusion.
 Section~\ref{sec:updates} adds a third object, the rule version in force at
-each decision (Definition~\ref{def:versioned}).
+each decision (Definition~\ref{def:versioned}). We first set out to define the
+ICMDP as a new class of MDP, since instructions change what an agent may do
+rather than what it wants. The reduction above changed that plan: the
+contribution rests on what the separation makes possible, one rule shared by
+checker, planner, and gate, and updates to it while the robot runs.
 
 The \emph{effective admissible set} is
 \begin{equation}
