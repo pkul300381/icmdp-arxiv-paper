@@ -1,7 +1,7 @@
 # icmdp-arxiv-paper
 
-Paper: "Intent-Constrained MDPs: Compiling User-Specified Intent into
-Planning-Aware Action Admissibility" (P. Kulkarni, B. Saini, S. Das).
+Paper: "Intent-Constrained MDPs: Planning-Aware Enforcement of
+Evolving User Restrictions" (P. Kulkarni, B. Saini, S. Das).
 
 - Original repository: https://github.com/pkul300381/icmdp-arxiv-paper
 - Review branch: https://github.com/pkul300381/icmdp-arxiv-paper/tree/bss-paper-review
