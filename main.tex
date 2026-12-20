@@ -109,8 +109,9 @@ the unconstrained optimal policy at runtime has a sharp worst-case loss of
 $\gamma\Delta/(1-\gamma)$, losing 11.8\% of the
 optimal value in our simulated warehouse. Versioned activation
 enforces a new rule at the next decision and discards planner results for
-superseded versions.
-In a preliminary study of 50 author-written instructions, each parsed three
+superseded versions. We evaluate on a simulated warehouse and on the standard
+FrozenLake benchmark, and an independent MDP library reproduces our exact
+values. In a preliminary study of 50 author-written instructions, each parsed three
 times with the same outcome, the parser gave 29 correct rules and 21
 clarification requests (2 unneeded); no accepted rule disagreed with its gold
 reading.
@@ -2000,10 +2001,11 @@ static checks, runtime gate, solvers, and all experiments
 \url{https://github.com/b630-s/intent-constrained-mdp}; its README gives the commands that regenerate every table and
 figure and rescore the recorded parser responses.}
 
-\subsection{Domains}
+\subsection{Domains: Warehouse and FrozenLake Benchmark}
 \label{subsec:eval_env}
 
-\emph{Warehouse.} The floor is a $15\times12$ grid of $0.5$~m cells surrounded by wall
+\subsubsection{Warehouse}
+The floor is a $15\times12$ grid of $0.5$~m cells surrounded by wall
 cells. A shared aisle two cells wide links the pick and packing stations. Two
 blocks of shelving, each four cells deep, separate the aisle from a perimeter
 corridor. The perimeter route is ten cells longer, and its long legs run $2.5$~m
@@ -2023,7 +2025,8 @@ $\dhum$ (Euclidean distance in meters, ignoring shelving), $\operatorname{load}$
 $\operatorname{zone}$, and $\operatorname{free}_d$, with availability declared
 as in Example~\ref{ex:static}.
 
-\emph{FrozenLake.} As a second, standard domain we use FrozenLake $8\times8$
+\subsubsection{FrozenLake benchmark}
+As a second, standard domain we use FrozenLake $8\times8$
 from Gymnasium \cite{towers2024gymnasium}: 64 states, four moves that slip to
 either perpendicular direction with probability $2/3$ in total, reward 1 for
 entering the goal, and holes that end the episode. Our model reproduces
@@ -2037,6 +2040,7 @@ whether each neighboring cell is a hole, and we test two instructions:
 ``never step toward an adjacent hole'' and ``never move where a slip could
 take you into a hole.''
 
+\subsubsection{Common settings}
 Except in the parser study, we pass the structured output a correct parser
 would produce through $v_x$ and $c$. An empty admissible set would end the
 episode in the external fallback of Section~\ref{subsec:model}; this never
@@ -2047,7 +2051,7 @@ audit trace stores the record of Algorithm~\ref{alg:gate} and the action
 actually executed, so gated decisions can be replayed against the recorded
 set.
 
-\subsection{Experiments and Comparisons}
+\subsection{Baselines, Benchmark, and Experiments}
 \label{subsec:planned_evaluation}
 
 \begin{table}[!t]
@@ -2065,8 +2069,9 @@ set.
 \midrule
 Warehouse baselines & unconstrained; penalties; zero-budget CMDP; post-posed
 shield; ICMDP with and without gate & Tab.~\ref{tab:baselines} \\
-FrozenLake benchmark & the same exact values; critical penalty; static
-checks; an infeasible rule & Tab.~\ref{tab:domains} \\
+\textbf{FrozenLake benchmark} & the same exact values; critical penalty;
+static checks; an infeasible rule & Tab.~\ref{tab:domains} \\
+\midrule
 Penalty sweep (warehouse) & penalized optima against $\lambda_I^*$ and
 $\Delta/(1-\gamma)$ & Fig.~\ref{fig:penalty} \\
 Runtime-only loss across warehouse instances & post-posed shield against
@@ -2086,6 +2091,7 @@ Fig.~\ref{fig:qlearning} \\
 \end{tabular}
 \end{table}
 
+\paragraph{Baselines and benchmark}
 Table~\ref{tab:experiments} lists the experiments. Closely related systems
 evaluate learned constraints on their own tasks, such as the Hazard-World grid
 of Yang et al.~\cite{yang2021nlconstraints} and Lou
@@ -2113,6 +2119,7 @@ zero-budget CMDP, (iv) the runtime-only gate, and the ICMDP policy from value
 iteration~\eqref{eq:intent_vk} (v) without and (vi) behind
 Algorithm~\ref{alg:gate}.
 
+\paragraph{Metrics}
 For each method, we compute the exact discounted return $V(\rho)$ under the
 original reward $R$ from the start
 distribution $\rho$ (robot at the pick station, worker cell uniform) and the exact
@@ -2189,7 +2196,8 @@ without any signal, as Theorem~\ref{thm:penalty}(c) predicts.
 
 \begin{table}[!t]
 \centering
-\caption{Main effects in both domains, computed exactly on the model: values
+\caption{Main effects in the warehouse and on the FrozenLake benchmark,
+computed exactly on the model: values
 from $\rho$, largest losses and static checks over all states. Rules:
 $\Iprox$ (warehouse) and ``never step toward an adjacent hole''
 (FrozenLake); the last two rows use the other instructions named.}
@@ -2201,7 +2209,7 @@ $\Iprox$ (warehouse) and ``never step toward an adjacent hole''
 >{\raggedright\arraybackslash}p{2.45cm}
 >{\raggedright\arraybackslash}p{2.45cm}@{}}
 \toprule
- & \textbf{Warehouse} & \textbf{FrozenLake $8\times8$} \\
+ & \textbf{Warehouse} & \textbf{FrozenLake benchmark} \\
 \midrule
 States, actions, $\gamma$ & 2700, 11, 0.95 & 64, 4, 0.99 \\
 $\lambda_I^*$ against $\Delta/(1-\gamma)$ & 1.26 against 202 & 0.081 against 33.3 \\
