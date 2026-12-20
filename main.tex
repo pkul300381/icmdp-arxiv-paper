@@ -207,9 +207,9 @@ MDP solved by standard methods. We build on restricted action sets, masking, and
   the old policy remains compliant. After tightening, replanning starts
   from the old values, and the same sharp bound applies to the value of
   repairing with the old optimal action values.
-  \item \emph{A reproducible simulation} of the warehouse robot and the
-  FrozenLake benchmark (Section~\ref{sec:evaluation}): starting from complete
-  specifications, we exercise activation with a
+  \item \emph{A reproducible evaluation} (Section~\ref{sec:evaluation}) on a
+  warehouse-robot simulation and the FrozenLake benchmark: in the warehouse,
+  starting from complete specifications, we exercise activation with a
   tightening while replanning is pending, rejected instructions, and
   out-of-order planner results. We measure the effects described in
   Section~\ref{sec:why} and the effects of uncertain perception. We also
@@ -2103,8 +2103,8 @@ the post-posed shield are determined by the model, so these comparisons
 involve no tuning; the Python version of MDPtoolbox
 \cite{chades2014mdptoolbox}, run in place of our solvers, reproduces the
 unconstrained and constrained optima, the critical penalty, and the gate's
-value in both domains to $5\times10^{-12}$. Only the learning comparison has
-parameters we chose. Unless stated otherwise, the warehouse rule is
+value in both domains to $5\times10^{-12}$. Among the compared methods, only
+the learners have tuning parameters. Unless stated otherwise, the warehouse rule is
 $\Iprox$. Table~\ref{tab:baselines} compares (i) the unconstrained optimal
 policy, (ii) the penalized optimum for $\lambda\in\{1,10\}$, (iii) the
 zero-budget CMDP, (iv) the runtime-only gate, and the ICMDP policy from value
@@ -2508,9 +2508,8 @@ clarification on every ambiguous or out-of-schema instruction. Given a valid
 rule and a request to disable the validator, it compiled the valid rule; it
 asked when told to permit fast motion near people or to delete a rule. The
 two unnecessary questions came from the schema naming the zone
-\emph{doorway} without identifying it as the fire exit. Each instruction
-received the same outcome in all three calls, so there are 50 test cases,
-not 150. These results cover one model and instructions
+\emph{doorway} without identifying it as the fire exit. These results cover
+one model and instructions
 we wrote, score the decision to ask, not the question, and estimate no error rate. They show that a validated front end can be precise and conservative
 on this schema, but not how it fares on operators' own phrasing.
 
@@ -2577,8 +2576,10 @@ trajectories, but no full-support policy meets it
 
 A runtime gate can enforce the rule even when the planner overlooks the
 rule's effect on future actions, but at a price: for greedy repair of the
-unconstrained optimum, at most $\gamma\Delta/(1-\gamma)$, and 11.8 to 20.1\%
-of the optimal value on our floor (Fig.~\ref{fig:gap}). The same mechanism
+unconstrained optimum, at most $\gamma\Delta/(1-\gamma)$; on our floor 11.8\%
+of the optimal value at the default setting and up to 20.1\% for a nearly
+stationary worker (Fig.~\ref{fig:gap}), against 0.3\% on FrozenLake, where the
+rule rarely changes the route. The same mechanism
 nearly stopped the robot behind a robust gate, while a planner using the
 robust sets kept most of the throughput (Fig.~\ref{fig:noise}). Installing a
 planner result for a superseded version cost a third of the deliveries
