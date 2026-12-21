@@ -479,8 +479,20 @@ restriction either in planning or learning or at execution, not both. Only
 Chua et al. address constraint changes, by adapting to them rather than
 through versioned activation.
 Shielding can cover both planning and execution but has no language front
-end. ICMDP compiles one validated rule from language and shares it between
-stochastic planning over future states and filtering at execution. It also
+end. In its terms, planning or learning on the admissible set $\cA_I(s)$ is
+preemptive shielding, where the learner is offered only safe actions, and the
+runtime gate is a post-posed shield, which overrides an unsafe choice
+\cite{alshiekh2018shielding}; see also
+\cite{jansen2020probshields,koenighofer2025shields}. The same restriction can
+also be written as a zero-budget CMDP \cite{altman1999} or as a probability-one
+constraint \cite{sootla2022saute,castellano2022reinforcement}. For
+$\gamma=0$ it reduces to choosing the best admissible action in each state, a
+bandit whose available arms depend on the state \cite{kleinberg2010sleeping};
+the gate is then optimal, and the loss bound of
+Theorem~\ref{thm:runtime_gap} vanishes. What ICMDP adds is the arrangement
+around these mechanisms: it compiles one validated rule from language and
+shares it between stochastic planning over future states and filtering at
+execution. It also
 checks the rule before activation, manages versioned updates, and records
 decisions for audit. Table~\ref{tab:inherited} lists what each part builds on
 and what it adds. Our comparison covers a targeted set of close precedents,

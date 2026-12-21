@@ -394,4 +394,25 @@ the code repository was not used for these edits.
     dynamic shields (Corsi et al.), AgentSpec and ShieldAgent in the
     table, after which "nine" must be updated in both places; the
     wording of "We formulate" in the abstract (about l.95).
+68. Positioning paragraph reworded (Phase 1, Step 3).
+    main.tex, Related Work, "Positioning of this work" (about
+    l.476-487): after "...has no language front end." four sentences
+    are added. They (i) name the two mechanisms in shielding terms:
+    planning or learning on $\cA_I(s)$ is preemptive shielding and the
+    runtime gate is a post-posed shield; (ii) note that the same
+    restriction can be written as a zero-budget CMDP or a probability-one
+    constraint; (iii) note that for $\gamma=0$ the problem is the choice
+    of the best admissible action per state, a bandit with state-
+    dependent arms, where the gate is optimal and the bound of Theorem
+    \ref{thm:runtime_gap} vanishes; and (iv) say that what ICMDP adds is
+    the arrangement around these mechanisms. The remaining sentences are
+    unchanged.
+    references.bib: no change. Five entries added in Step 2a are now
+    cited: jansen2020probshields, koenighofer2025shields,
+    kleinberg2010sleeping, sootla2022saute, castellano2022reinforcement.
+    Reason: review Angle 2 (shielding, CMDP and bandit families): the
+    paragraph said only that shielding lacks a language front end and
+    did not say which parts of ICMDP are existing mechanisms.
+    No number, theorem, table or figure changed. Still open: Table I
+    rows for Corsi et al., AgentSpec and ShieldAgent, then "nine".
 
