@@ -168,11 +168,13 @@ assuming it can move fast there later. Both
 the planner and the runtime gate need to know which actions the instruction
 excludes, and Section~\ref{sec:why} makes these comparisons precise.
 
-The Intent-Constrained MDP (ICMDP) we propose separates three objects that
-no system we compare keeps fully apart, and none of them versions the rule
-(Table~\ref{tab:related_positioning}): operational
-availability $\cA_0$, the compiled instruction rule $I$, and the version of $I$
-that governs each decision. We express the rule in a small typed language. The
+The Intent-Constrained MDP (ICMDP) we propose separates three objects:
+operational availability $\cA_0$, the compiled instruction rule $I$, and the
+version of $I$ that governs each decision. Table~\ref{tab:related_positioning}
+sets it beside a targeted set of nine close precedents, judged from their
+published descriptions. In that set, none keeps these three objects fully
+apart, and none offers versioned validation and atomic activation of a changed
+rule. We express the rule in a small typed language. The
 planner evaluates the compiled rule on hypothetical future states, and an
 independent runtime gate checks it on every executed action. Static checks use
 the same rule before activation, and the update protocol uses it when the
@@ -2667,8 +2669,10 @@ assurances while an instruction awaits validation.
 
 The ICMDP distinguishes what the robot can do, what the operator has excluded, and
 which rule version governs the current decision; for a fixed rule it is a
-restricted-action MDP. None of the systems we compared keeps
-these three objects fully apart. A symbolic compiled rule lets the planner check
+restricted-action MDP. Among the nine close precedents in
+Table~\ref{tab:related_positioning}, judged from their published descriptions,
+none keeps these three objects fully apart. A symbolic compiled rule lets the
+planner check
 hypothetical states and an independent gate check actions at execution. The same
 rule supports coNP-complete static checks before activation and a versioned protocol for
 subsequent changes. The separation applies beyond robots: in the

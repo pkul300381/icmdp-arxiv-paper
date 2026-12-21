@@ -376,4 +376,22 @@ the code repository was not used for these edits.
     2025 proceedings details (volume, pages, DOI) could not be
     verified; the icmdp2026code note waits for the code release tag;
     the patent was not added.
+67. Claim about the compared systems bounded (Phase 1, Step 2b).
+    main.tex, Introduction (about l.171-175): "separates three objects
+    that no system we compare keeps fully apart, and none of them
+    versions the rule" is split into the definition of the three
+    objects and a bounded statement: Table \ref{tab:related_positioning}
+    sets the ICMDP beside a targeted set of nine close precedents,
+    judged from their published descriptions; in that set none keeps
+    the three objects fully apart and none offers versioned validation
+    and atomic activation of a changed rule.
+    main.tex, Conclusion (about l.2670): the same claim ("None of the
+    systems we compared") is scoped to the nine precedents of the table.
+    Reason: review M3 and Angle 2 item 1: the sentence read as a
+    universal claim. The comparison in the table is by features from the
+    papers; only shielding is also run (Section \ref{sec:evaluation}).
+    No table row, number or reference changed. Still open: rows for
+    dynamic shields (Corsi et al.), AgentSpec and ShieldAgent in the
+    table, after which "nine" must be updated in both places; the
+    wording of "We formulate" in the abstract (about l.95).
 
