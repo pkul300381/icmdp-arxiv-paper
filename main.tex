@@ -1662,6 +1662,11 @@ intervention, or a safety game solved over the rule. Such guards bring the
 rule into planning and move toward the design advocated here. That a shield
 applied only after learning can cost optimality has been observed
 empirically \cite{brorholt2023hybrid}; the theorem bounds the loss.
+The maximizer in~\eqref{eq:gate_policy} need not be unique. The theorem holds
+for every choice among tied actions, but $V^{\mathrm{gate}}$ itself can depend on
+the choice, so a reported gate value refers to a stated tie-breaking rule. Our
+experiments (Section~\ref{sec:evaluation}) take the lowest-indexed maximizer in
+the implementation's fixed action ordering.
 
 \begin{theorem}[Greedy runtime repair]
 \label{thm:runtime_gap}
@@ -2109,7 +2114,9 @@ gate $\mu_{\mathrm{gate}}$ of~\eqref{eq:gate_policy}, invalid-action masking
 \cite{huang2022}, which is ICMDP's masked learning, and Lagrangian
 (primal--dual) learning. Given the model, the rule, and a penalty weight,
 the penalized optimum, the zero-budget CMDP, and the post-posed shield are
-determined exactly; we report penalty weights on both sides of
+determined exactly (the shield once the tie-breaking rule
+of~\eqref{eq:gate_policy} is fixed, here the lowest-indexed maximizer); we
+report penalty weights on both sides of
 $\lambda_I^*$ and a full sweep (Fig.~\ref{fig:penalty}). The Python version
 of MDPtoolbox \cite{chades2014mdptoolbox}, run in place of our solvers,
 reproduces the unconstrained and constrained optima, the critical penalty,
