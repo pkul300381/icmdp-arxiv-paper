@@ -358,4 +358,22 @@ the code repository was not used for these edits.
 65. Change log renamed from change.log to change-log.md (owner's request,
     2026-12-21). The pattern *.log in .gitignore had kept the old name
     out of git; the new name is tracked. Items 1-64 are unchanged.
+66. Bibliography (Phase 1, Step 2a): 15 entries added to references.bib.
+    They are not cited in main.tex yet; the related-work step will cite
+    them. Bandits: kleinberg2010sleeping, li2010contextual,
+    amani2019linear. Almost-sure constraints: sootla2022saute,
+    castellano2022reinforcement. Shielding: koenighofer2025shields,
+    hameldelecourt2025probabilistic, dalal2018safe. LLM-agent
+    enforcement and benchmarks: wang2026agentspec, chen2025shieldagent,
+    yao2025taubench, ji2023safety. Supervisory control:
+    ramadge1989control. Action masking and safe-RL survey:
+    kanervisto2020action, gu2024review.
+    Reason: review Angle 2 (bandit and shielding literature missing).
+    Fields were checked against publisher, PMLR, AAAI, CACM, dblp or
+    arXiv records. No existing entry was changed, so the printed
+    reference list is unchanged until the new keys are cited.
+    Not done: corsi2025dynamicshield stays arXiv-only because the ATVA
+    2025 proceedings details (volume, pages, DOI) could not be
+    verified; the icmdp2026code note waits for the code release tag;
+    the patent was not added.
 
