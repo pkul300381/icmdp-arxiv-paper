@@ -436,4 +436,13 @@ the code repository was not used for these edits.
     Introduction and Conclusion is unchanged in form and now covers
     twelve rows. Still open: cite-only additions from the Figures 2 to 5
     comparison.
+70. Project instructions file added (Phase 1, Step 5).
+    .claude/CLAUDE.md (new file, committed): the owner's three standing
+    rules, the draft, approve and commit workflow used for items 64 to
+    69, repo facts (ignored PDFs and figures/, the page budget under 20
+    pages, bibliography checks) and pointers to this log and the
+    hand-off note. It holds no dated state.
+    No paper text, number, reference or figure changed.
+    Reason: owner's request, so that a new session starts from the same
+    rules.
 
