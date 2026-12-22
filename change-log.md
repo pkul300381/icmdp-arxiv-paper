@@ -415,4 +415,25 @@ the code repository was not used for these edits.
     did not say which parts of ICMDP are existing mechanisms.
     No number, theorem, table or figure changed. Still open: Table I
     rows for Corsi et al., AgentSpec and ShieldAgent, then "nine".
+69. Table I and related work extended with three precedents (Phase 1,
+    Step 4).
+    main.tex, Table \ref{tab:related_positioning}: rows added for dynamic
+    shields (Corsi et al.), after the Shielding row, and for AgentSpec
+    (Wang et al.) and ShieldAgent (Chen et al.), after the Zwerdling et
+    al. row. The cells follow the published descriptions of the papers.
+    main.tex, Related Work (about l.449-452): three sentences on
+    AgentSpec and ShieldAgent added to the paragraph on enforcement at
+    execution.
+    main.tex, Introduction (about l.174) and Conclusion (about l.2684):
+    "nine" becomes "twelve", the number of rows of the table other than
+    ICMDP. One row (Yang et al., Lou et al.) covers two works.
+    references.bib: no change. wang2026agentspec and chen2025shieldagent,
+    added in Step 2a, are now cited; corsi2025dynamicshield was already
+    cited.
+    Reason: review Angle 2 (shielding and LLM-agent enforcement
+    families): these three are the nearest recent precedents that the
+    table lacked. No number, theorem or figure changed. The claim in the
+    Introduction and Conclusion is unchanged in form and now covers
+    twelve rows. Still open: cite-only additions from the Figures 2 to 5
+    comparison.
 
