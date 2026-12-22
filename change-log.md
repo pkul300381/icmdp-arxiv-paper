@@ -445,4 +445,41 @@ the code repository was not used for these edits.
     No paper text, number, reference or figure changed.
     Reason: owner's request, so that a new session starts from the same
     rules.
+71. Published comparisons for Figs. 2 to 5 added (Phase 1, Step 6).
+    main.tex, Section \ref{sec:evaluation}, one short addition per place:
+    baselines paragraph (about l.2174): results are related to published
+    ones by direction and mechanism, not by value, since no cited work
+    reports on this model;
+    Fig. \ref{fig:penalty} (about l.2316): the finite critical penalty is
+    set beside the exactness theorem of Zhang et al.
+    (\cite{zhang2022p3o}); their threshold is the norm of the optimal
+    multiplier, and no equality with $\lambda_I^*$ is claimed;
+    Fig. \ref{fig:gap} (about l.2340): "lowest-indexed tie-breaking"
+    added, and the direction of the loss set beside the comparison of
+    shielding during and after learning in \cite{brorholt2023hybrid};
+    Fig. \ref{fig:updates} (about l.2404): the gated rate is zero by
+    construction, as in \cite{corsi2025dynamicshield}, whose adaptation
+    times and handover the figure does not test;
+    Fig. \ref{fig:noise} (about l.2488): \cite{scarbro2025conformal}
+    applies the intersection of \eqref{eq:robust_set} to conformal
+    prediction sets, with a probabilistic guarantee and a similar cost
+    in progress.
+    references.bib: scarbro2025conformal added (RV 2025, LNCS 16087,
+    pp. 213--232). corsi2025dynamicshield changed from arXiv-only to its
+    proceedings entry (ATVA 2025, LNCS 16145, pp. 157--179), which closes
+    the open point of item 66. zhang2022p3o, already present, is now
+    cited. The printed list goes from 46 to 48 references.
+    Checked: volume, pages and DOI against Springer, ACM or dblp
+    listings; the claims against extracts of the arXiv versions, not full
+    readings. Springer's own
+    citation line dates the ATVA volume 2026; the entry uses 2025, as
+    dblp and the authors do.
+    No theorem, table, figure or reported number changed. No published
+    number is quoted. Not covered: Fig. \ref{fig:qlearning}.
+72. Reference list set at the IEEEtran size (Phase 1, Step 6).
+    main.tex, preamble (l.16): \renewcommand{\bibfont}{\footnotesize}
+    after natbib. IEEEtran sets its reference list in \footnotesize, but
+    natbib replaces that environment and printed it at the text size.
+    Reason: page budget. The paper goes from 21 to 20 pages with item 71
+    included and no text cut; without this line it stays at 21.
 
