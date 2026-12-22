@@ -29,6 +29,15 @@ with co-authors, so keep private details out of this file.
    push; the owner pushes.
 4. Commit messages end with the attribution lines the session provides.
 
+## Workflow used for every step
+
+1. Draft the edit and test it on a scratch copy built in the cloud (TeX Live; `texlive-publishers` provides IEEEtran).
+2. Deliver the diff as a `.patch` and show before/after text. No repo change yet.
+3. After approval, apply on the device with a short Python script, check the md5 of the result against the tested copy, then commit locally.
+4. If git reports "File exists" for a `.lock` file under `.git`, move it aside with `mv`; the two left by Step 4 are now `.git/stale-HEAD-lock` and `.git/stale-maintenance-lock`. Delete permission lapses between sessions.
+5. The app creates an untracked `Claude outputs/` folder when a file is delivered; delete it only with approval.
+
+
 ## Repo facts
 
 - `.gitignore` ignores `*.pdf` and `*.log`, so `figures/` is untracked and a
