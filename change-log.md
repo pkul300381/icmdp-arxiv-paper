@@ -660,3 +660,51 @@ the code repository was not used for these edits.
     li2010contextual, already in references.bib, is now cited. Marked with
     \bss{...}. 20 pages, no undefined references or BibTeX warnings, no
     overfull boxes.
+87. Yellow change marking for P. Kulkarni's edits (2026-12-23).
+    main.tex, preamble (l.31-41): \pk{...} prints text on a yellow
+    background and \pkcut a small yellow triangle where text was cut;
+    \bss and \bsscut stay red for the [BSS] edits. The clause of item 86
+    (l.1822) moves from \bss to \pk. For the final version, also replace
+    the two definitions by \newcommand{\pk}[1]{#1} and
+    \newcommand{\pkcut}{}. README.md, change marking: \pk and \pkcut added.
+88. Runtime-gate loss in the abstract tied to its setting; cause of the
+    worst tie choice (review finding M9).
+    main.tex, abstract (l.121): "it lost at least 11.8\% of the optimal
+    value in a simulated warehouse" (item 81) became "it lost 11.8\% of the
+    optimal value in our default warehouse simulation, even with the most
+    favorable tie-breaking,". Reason: "at least" holds for every tie choice
+    at the default setting only; the paper reports 0.4\% at
+    $p_{\mathrm{stay}}=0$ and 1.8\% with fast moves of two cells.
+    README.md, main results: same wording.
+    Fig. \ref{fig:gap} paragraph (l.2354): "the worst choice loses 75.7\%"
+    became "the worst choice, waiting for the worker instead of moving
+    slowly, loses 75.7\%". Checked on code a56ca5c: in 12 of the 48 tied
+    states a slow move ties with $\operatorname{Wait}$, and changing only
+    these 12 gives $V^{\mathrm{gate}}(\rho)=1.450$; the other 36, between
+    two slow directions, leave it at 5.261. No reported number changed.
+89. Cumulative limits named in Limitations (review finding M5).
+    main.tex (l.2740): "cumulative limits (refund caps, rate limits),"
+    added to what requires state augmentation, an extended language, or
+    discretization.
+90. Supervisory control and viability theory (review finding M3).
+    main.tex, Section II (l.468): "Supervisory control
+    \cite{ramadge1989control} likewise disables events to enforce a
+    specification, and viability theory \cite{aubin2011viability} studies
+    the states from which constraints can be met indefinitely." added after
+    the sentence on runtime assurance and safety filters.
+    references.bib: aubin2011viability added (2nd ed., Springer, 2011;
+    checked against the Springer record); ramadge1989control, already
+    present, is now cited.
+91. Repeated text cut to stay at 20 pages (marked \pkcut).
+    main.tex, abstract (l.124): "each parsed three times with the same
+    outcome," cut (stays in Table \ref{tab:parser}), and "no accepted rule
+    disagreed with its gold reading" became "and no wrong rule" (defined in
+    the same table; the full sentence stays in the Conclusion).
+    Section II (l.478): "; ICMDP adds a validated path from natural
+    language to the compiled rule, checks before activation, and versioned
+    updates" cut; the Positioning paragraph says it.
+    Discussion (l.2697): "All of this used existing solvers; the
+    differences came from which components had access to the rule and its
+    current version." cut; the next sentence draws the same lesson.
+    Items 87-91: 20 pages, no undefined references or BibTeX warnings, no
+    overfull boxes.

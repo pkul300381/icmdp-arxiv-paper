@@ -29,13 +29,16 @@
 \algrenewcommand\algorithmicensure{\textbf{Output:}}
 \algrenewcommand\algorithmiccomment[1]{\hfill{\footnotesize$\triangleright$~#1}}
 % Change marking for co-author review: [BSS] edits on a red background, cuts
-% marked by a red triangle. Final version: \newcommand{\bss}[1]{#1} and
-% \newcommand{\bsscut}{}.
+% marked by a red triangle. P. Kulkarni's edits (\pk, \pkcut) are in yellow.
+% Final version: \newcommand{\bss}[1]{#1}, \newcommand{\bsscut}{},
+% \newcommand{\pk}[1]{#1} and \newcommand{\pkcut}{}.
 \usepackage{soul}
 \sethlcolor{red!20}
 \soulregister\cite7 \soulregister\ref7 \soulregister\eqref7
 \newcommand{\bss}[1]{\hl{#1}}
 \newcommand{\bsscut}{\textcolor{red}{$^{\blacktriangledown}$}}
+\newcommand{\pk}[1]{{\sethlcolor{yellow!60}\hl{#1}}}
+\newcommand{\pkcut}{\textcolor{yellow!75!black}{$^{\blacktriangledown}$}}
 
 % -----------------------------------------------------------------------
 %  Theorem environments
@@ -115,13 +118,12 @@ range and $\gamma$ the discount. Above a critical penalty, which reaches
 $\Delta/(1-\gamma)$ in the worst case, every optimal stationary policy complies. A zero-budget CMDP encodes the rule
 exactly on reachable trajectories, but full-support policies cannot meet it when an excluded action is reachable. Greedily repairing
 the unconstrained optimal policy at runtime has a sharp worst-case loss of
-$\gamma\Delta/(1-\gamma)$; it lost \bss{at least} 11.8\% of the optimal value in a simulated
-warehouse and 0.3\% on the FrozenLake benchmark. Versioned activation
+$\gamma\Delta/(1-\gamma)$; it lost 11.8\% of the optimal value in \pk{our
+default warehouse simulation, even with the most favorable tie-breaking,} and 0.3\% on the FrozenLake benchmark. Versioned activation
 enforces a new rule at the next decision and discards planner results for
-superseded versions. In a preliminary study of 50 author-written instructions, each parsed three
-times with the same outcome, the parser gave 29 correct rules and 21
-clarification requests (2 unneeded); no accepted rule disagreed with its gold
-reading.
+superseded versions. In a preliminary study of 50 author-written instructions,\pkcut{} the
+parser gave 29 correct rules, 21 clarification requests (2 unneeded), \pk{and no
+wrong rule.}
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -463,15 +465,17 @@ In control, runtime assurance \cite{sha2001simplicity} and safety filters
 \cite{wabersich2023safetyfilters} play the role of our runtime gate. They switch to a
 verified fallback or minimally modify a proposed input, and their recursive
 feasibility parallels forward feasibility
-(Definition~\ref{def:forward_feasibility}).
+(Definition~\ref{def:forward_feasibility}). \pk{Supervisory control
+\cite{ramadge1989control} likewise disables events to enforce a specification,
+and viability theory \cite{aubin2011viability} studies the states from which
+constraints can be met indefinitely.}
 Zhao et al.~\cite{zhao2023statewise} survey state-wise CMDPs, whose
 constraints must hold at each
 step rather than in expectation; with a zero per-step threshold, such a
 constraint is a statewise action set like ICMDP's rule. Specification-guided RL studies formal
 specifications as an alternative to defining tasks through rewards alone
 \citep{jothimurugan2025specification}. These methods start from formal or
-manually supplied specifications; ICMDP adds a validated path from natural
-language to the compiled rule, checks before activation, and versioned updates.
+manually supplied specifications.\pkcut{}
 
 \paragraph{Language-derived objectives and constraints}
 Preference learning and RLHF typically capture qualitative behavior in a
@@ -1815,7 +1819,7 @@ loss is at most a fraction $\gamma$ of the largest possible difference between
 any two policies, $\Delta/(1-\gamma)$, and it can come arbitrarily close to
 that fraction. The factor $\gamma$ appears because the gate's choice already
 accounts for the immediate reward. What it misjudges is the future, where it
-assumes actions that the rule will exclude; \bss{in a contextual
+assumes actions that the rule will exclude; \pk{in a contextual
 bandit~\cite{li2010contextual}, where actions do not affect the next state, it
 loses nothing.} Part~(d) shows that a runtime-only
 design can also lead the system into a state where the instruction cannot be
@@ -2347,7 +2351,8 @@ fast motion would remain available, and the gate then slows the robot down\bss{.
 Brorholt et al.~\cite{brorholt2023hybrid} report the same direction for learned
 agents shielded only after learning. Ties matter as well: in 48 states several admissible actions
 share the best unconstrained value. Lowest-index tie-breaking is here also the
-best choice among them; the worst choice loses 75.7\% at the default setting.}
+best choice among them; the worst choice}\pk{, waiting for the worker instead of
+moving slowly,} \bss{loses 75.7\% at the default setting.}
 
 At the default setting, \bss{with lowest-index ties,} the largest state loss was 4.58, against the worst
 case $\gamma\Delta/(1-\gamma)\approx191.9$ of part~(c), which is sharp across
@@ -2689,9 +2694,7 @@ rule rarely changes the route. The same mechanism
 nearly stopped the robot behind a robust gate, while a planner using the
 robust sets kept most of the throughput (Fig.~\ref{fig:noise}). Installing a
 planner result for a superseded version cost a third of the deliveries
-(Table~\ref{tab:lifecycle}). All of
-this used existing solvers; the differences came from which components had
-access to the rule and its current version. In our experience, the practical
+(Table~\ref{tab:lifecycle}).\pkcut{} In our experience, the practical
 lesson is that the component choosing actions, not only the one executing them,
 should see the rule.
 
@@ -2734,7 +2737,8 @@ that rule and can surface misreadings through witnesses, but agreement with
 the user's meaning still requires Assumption~\ref{as:spec}.
 
 The language expresses state-local prohibitions over a finite action vocabulary.
-Obligations, deadlines, and continuous action arguments require state
+Obligations, deadlines, \pk{cumulative limits (refund caps, rate limits),} and
+continuous action arguments require state
 augmentation, an extended language, or discretization.
 Proposition~\ref{prop:robust} applies only to certified set-valued estimates.
 Extending it to general beliefs, for example by chance-constrained

@@ -32,8 +32,9 @@ Main results:
   reachable trajectories, but no full-support policy (e.g. a softmax) meets it.
 - **Runtime-only enforcement.** Greedily repairing the unconstrained optimal
   policy at runtime has a sharp worst-case loss of $\gamma\Delta/(1-\gamma)$;
-  it lost at least 11.8% of the optimal value in a simulated warehouse and
-  0.3% on the FrozenLake benchmark.
+  it lost 11.8% of the optimal value in the default warehouse simulation,
+  even with the most favorable tie-breaking, and 0.3% on the FrozenLake
+  benchmark.
 - **Updates.** Versioned activation enforces a new rule from the next
   decision and discards planner results computed for superseded versions.
 - **Parser study.** In a preliminary study of 50 author-written
@@ -74,11 +75,14 @@ or `pdflatex main`, `bibtex main`, and `pdflatex main` twice. The paper is
 
 Changes under review are highlighted in the PDF: `\bss{...}` prints new text
 on a light red background, and `\bsscut` prints a small red triangle where
-text was cut. For a clean copy, replace the two definitions in the preamble
-by
+text was cut (B. Saini's edits). `\pk{...}` and `\pkcut` do the same in
+yellow (P. Kulkarni's edits). For a clean copy, replace the four definitions
+in the preamble by
 
     \newcommand{\bss}[1]{#1}
     \newcommand{\bsscut}{}
+    \newcommand{\pk}[1]{#1}
+    \newcommand{\pkcut}{}
 
 Every change to the paper gets the next numbered item in `change-log.md`,
 with the location, the old and new text, and the reason. Items prefixed
