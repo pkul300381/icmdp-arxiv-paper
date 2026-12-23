@@ -1815,7 +1815,9 @@ loss is at most a fraction $\gamma$ of the largest possible difference between
 any two policies, $\Delta/(1-\gamma)$, and it can come arbitrarily close to
 that fraction. The factor $\gamma$ appears because the gate's choice already
 accounts for the immediate reward. What it misjudges is the future, where it
-assumes actions that the rule will exclude. Part~(d) shows that a runtime-only
+assumes actions that the rule will exclude; \bss{in a contextual
+bandit~\cite{li2010contextual}, where actions do not affect the next state, it
+loses nothing.} Part~(d) shows that a runtime-only
 design can also lead the system into a state where the instruction cannot be
 met at all, whereas a planner that sees the rule can keep to forward-feasible
 states by restricting actions as in Section~\ref{subsec:model}. The runtime gate still matters even with constraint-aware

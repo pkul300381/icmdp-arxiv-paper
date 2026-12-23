@@ -644,3 +644,19 @@ the code repository was not used for these edits.
     Not changed: Fig. \ref{fig:updates} (its caption already defines the two
     events); no panel cut (a single panel would save no height).
     20 pages, no undefined references or BibTeX warnings, no overfull boxes.
+86. Bandit case stated after Theorem \ref{thm:runtime_gap} (2026-12-23).
+    main.tex, Section V, discussion of Theorem \ref{thm:runtime_gap}
+    (l.1818): "assumes actions that the rule will exclude." became "assumes
+    actions that the rule will exclude; in a contextual
+    bandit~\cite{li2010contextual}, where actions do not affect the next
+    state, it loses nothing."
+    Reason: item 75 removed the only mention of bandits. This states when
+    the loss of the runtime-only gate cannot occur, at the result it
+    explains, and does not bring back the sleeping-bandit remark. If $\cP$
+    does not depend on the action, $\gamma\sum_{s'}\cP(s'|s,a)V(s')$ is the
+    same for every action, so $Q_0^*(s,\cdot)$ and $Q_I^*(s,\cdot)$ have
+    the same maximizers over $\cA_I(s)$, and the gate is optimal for every
+    tie choice and every $\gamma$.
+    li2010contextual, already in references.bib, is now cited. Marked with
+    \bss{...}. 20 pages, no undefined references or BibTeX warnings, no
+    overfull boxes.
