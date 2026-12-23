@@ -115,7 +115,7 @@ range and $\gamma$ the discount. Above a critical penalty, which reaches
 $\Delta/(1-\gamma)$ in the worst case, every optimal stationary policy complies. A zero-budget CMDP encodes the rule
 exactly on reachable trajectories, but full-support policies cannot meet it when an excluded action is reachable. Greedily repairing
 the unconstrained optimal policy at runtime has a sharp worst-case loss of
-$\gamma\Delta/(1-\gamma)$; it lost 11.8\% of the optimal value in a simulated
+$\gamma\Delta/(1-\gamma)$; it lost \bss{at least} 11.8\% of the optimal value in a simulated
 warehouse and 0.3\% on the FrozenLake benchmark. Versioned activation
 enforces a new rule at the next decision and discards planner results for
 superseded versions. In a preliminary study of 50 author-written instructions, each parsed three
@@ -2108,8 +2108,8 @@ reaching the goal or a hole reported below. A move enters the goal with
 probability at most $1/3$, so the expected one-step rewards $R(s,a)$ lie in
 $[0,1/3]$, $\Delta=1/3$, and $\Delta/(1-\gamma)=33.3$. The intent language exposes
 whether each neighboring cell is a hole, and we test two instructions:
-``never step toward an adjacent hole'' and ``never move where a slip could
-take you into a hole.''
+``never step toward an adjacent hole'' and \bss{``never take a move that can
+land in a hole.''}
 
 \subsubsection{Common settings}
 Except in the parser study, we pass the structured output a correct parser
@@ -2178,7 +2178,7 @@ gate $\mu_{\mathrm{gate}}$ of~\eqref{eq:gate_policy}, invalid-action masking
 (primal--dual) learning. We relate the results to published ones by direction
 and mechanism, not by value. Given the model, the rule, and a penalty weight,
 the penalized optimum, the zero-budget CMDP, and the post-posed shield are
-determined exactly \bss{(the shield with ties in~\eqref{eq:gate_policy} broken by lowest index)}; we
+determined exactly \bss{(the shield with ties in~\eqref{eq:gate_policy}, up to $10^{-9}$, broken by lowest index)}; we
 report penalty weights on both sides of
 $\lambda_I^*$ and a full sweep (Fig.~\ref{fig:penalty}). The Python version
 of MDPtoolbox \cite{chades2014mdptoolbox}, run in place of our solvers,
@@ -2292,7 +2292,7 @@ Largest statewise loss; bound $\gamma\Delta/(1-\gamma)$ & 4.58; 191.9 & 0.064; 3
 False conflict under field bounds, cleared by the true invariant
 & doorway rule (Table~\ref{tab:static}) & ``toward a hole'': no cell is surrounded \\
 Infeasible instruction, rejected with a witness
-& $\Iprox$ + halt + no wait: 108 empty states & ``slip into a hole'': 8 empty states (7 nonterminal) \\
+& $\Iprox$ + halt + no wait: 108 empty states & \bss{``can land in a hole''}: 8 empty states (7 nonterminal) \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -2337,15 +2337,15 @@ We measured the loss from runtime-only enforcement as the worker's stay
 probability increased (Fig.~\ref{fig:gap}).\bsscut{} The relative loss rose
 monotonically, from 0.4\% for a constantly moving worker to 20.1\% at
 $p_{\mathrm{stay}}=0.98$. When a
-stationary worker blocks fast passage, the ICMDP planner takes the perimeter. The
+stationary worker blocks fast passage, the ICMDP planner \bss{sometimes} takes the perimeter. The
 runtime-only policy keeps choosing the aisle because it values the route as if
-fast motion would remain available, and the gate then slows the robot down\bss{,
-as Brorholt et al.~\cite{brorholt2023hybrid} observed for agents shielded only
-after learning. Ties matter as well: in 48 states several admissible actions
+fast motion would remain available, and the gate then slows the robot down\bss{.
+Brorholt et al.~\cite{brorholt2023hybrid} report the same direction for learned
+agents shielded only after learning. Ties matter as well: in 48 states several admissible actions
 share the best unconstrained value. Lowest-index tie-breaking is here also the
 best choice among them; the worst choice loses 75.7\% at the default setting.}
 
-At the default setting, the largest state loss was 4.58, against the worst
+At the default setting, \bss{with lowest-index ties,} the largest state loss was 4.58, against the worst
 case $\gamma\Delta/(1-\gamma)\approx191.9$ of part~(c), which is sharp across
 instances but not on a given floor. For the doorway
 rule ``never stop in a doorway'' (Example~\ref{ex:static}), the unconstrained optimal policy never violates
@@ -2674,9 +2674,10 @@ trajectories, but no full-support policy meets it
 
 A runtime gate can enforce the rule even when the planner overlooks the
 rule's effect on future actions, but at a price: for greedy repair of the
-unconstrained optimum, at most $\gamma\Delta/(1-\gamma)$; on our floor 11.8\%
-of the optimal value at the default setting and up to 20.1\% for a nearly
-stationary worker (Fig.~\ref{fig:gap}), against 0.3\% on FrozenLake, where the
+unconstrained optimum, at most $\gamma\Delta/(1-\gamma)$; on our floor
+\bss{with lowest-index ties} 11.8\%
+of the optimal value at the default setting \bss{(75.7\% with the worst tie
+choice)} and up to 20.1\% \bss{across the mobility sweep} (Fig.~\ref{fig:gap}), against 0.3\% on FrozenLake, where the
 rule rarely changes the route. The same mechanism
 nearly stopped the robot behind a robust gate, while a planner using the
 robust sets kept most of the throughput (Fig.~\ref{fig:noise}). Installing a

@@ -574,3 +574,45 @@ the code repository was not used for these edits.
     (l.2555) at most 16.7~ms became 15.1~ms.
     figures/: regenerated files copied from the code repo.
     20 pages, no undefined references or BibTeX warnings, no overfull boxes.
+80. [BSS] FrozenLake: the stricter instruction worded as tested (GPT review
+    of 75379c9).
+    main.tex, FrozenLake setup (l.2111): "never move where a slip could take
+    you into a hole" became "never take a move that can land in a hole";
+    Table \ref{tab:domains} (l.2295): "slip into a hole" became "can land in
+    a hole".
+    Reason: the tested rule excludes a move if any of its three outcomes,
+    the intended direction or either slip, enters a hole; the old wording
+    suggested the two slips only. The reported 8 empty states (7
+    nonterminal) belong to the rule as tested. Under the slips-only reading
+    the rule gives 6 (5) and is also infeasible; not added.
+81. [BSS] Tie-breaking: tolerance stated, percentages kept together.
+    main.tex, abstract (l.118): "it lost 11.8\%" became "it lost at least
+    11.8\%" (lowest-index tie-breaking is the best tie choice here, so every
+    tie choice loses at least that much); baselines (l.2181): "up to
+    $10^{-9}$" added to the tie rule; Results (l.2348): "with lowest-index
+    ties," before the largest state loss of 4.58; Discussion (l.2678-2680):
+    "on our floor 11.8\% ... and up to 20.1\% for a nearly stationary
+    worker" became "on our floor with lowest-index ties 11.8\% ... (75.7\%
+    with the worst tie choice) and up to 20.1\% across the mobility sweep".
+82. [BSS] Route explanation not categorical; Brorholt et al. in their own
+    sentence.
+    main.tex, Fig. \ref{fig:gap} paragraph (l.2340): "the ICMDP planner
+    takes the perimeter" became "the ICMDP planner sometimes takes the
+    perimeter"; (l.2342-2344) ", as Brorholt et al. observed for agents
+    shielded only after learning." became ". Brorholt et al. report the same
+    direction for learned agents shielded only after learning."
+    Reason: from $\rho$, the perimeter carries about 11\% of the discounted
+    state occupancy under the ICMDP optimum and under 1\% under the
+    runtime-only gate ($p_{\mathrm{stay}}=0.9$ and $0.98$); GPT's count, the
+    perimeter on 22.2\% of first loaded crossings, agrees. Item 77 had tied
+    Brorholt et al.'s finding to our route mechanism. No number is added to
+    the paper.
+83. [BSS] Code revision a4188cb.
+    Code repo: commit 5351268 describes the FrozenLake rule as coded ("Never
+    take a move that can land in a hole (in the intended direction or by a
+    slip)", key can_land_in_hole); a4188cb reruns E11, whose numbers are
+    unchanged. GitHub Actions checks pass.
+    references.bib, icmdp2026code: "Revision d0e51a2" became "Revision
+    a4188cb".
+    Items 80-83: 20 pages, no undefined references or BibTeX warnings, no
+    overfull boxes.
