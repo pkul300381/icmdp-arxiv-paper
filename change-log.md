@@ -616,3 +616,7 @@ the code repository was not used for these edits.
     a4188cb".
     Items 80-83: 20 pages, no undefined references or BibTeX warnings, no
     overfull boxes.
+84. [BSS] Affiliation location for S. Das.
+    main.tex, author footnote (l.92): "S. Das is with Columbia University"
+    became "S. Das is with Columbia University, New York, NY, USA", as for the
+    other two authors (the institution's city and country). 20 pages.
