@@ -37,7 +37,7 @@ Main results:
   benchmark.
 - **Updates.** Versioned activation enforces a new rule from the next
   decision and discards planner results computed for superseded versions.
-- **Parser study.** In a preliminary study of 50 author-written
+- **Parser study.** In a preliminary study of 50 author-curated
   instructions, no accepted rule disagreed with its gold reading.
 
 ## Repository contents

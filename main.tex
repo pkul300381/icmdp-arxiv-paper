@@ -121,7 +121,7 @@ the unconstrained optimal policy at runtime has a sharp worst-case loss of
 $\gamma\Delta/(1-\gamma)$; it lost 11.8\% of the optimal value in \pk{our
 default warehouse simulation, even with the most favorable tie-breaking,} and 0.3\% on the FrozenLake benchmark. Versioned activation
 enforces a new rule at the next decision and discards planner results for
-superseded versions. In a preliminary study of 50 author-written instructions,\pkcut{} the
+superseded versions. In a preliminary study of 50 \bss{author-curated} instructions,\pkcut{} the
 parser gave 29 correct rules, 21 clarification requests (2 unneeded), \pk{and no
 wrong rule.}
 \end{abstract}
@@ -2593,9 +2593,9 @@ All            & 50 & 29 & 19  & 2 & 0 \\
 \end{table}
 
 \paragraph{Language front end (Section~\ref{subsec:parsing})}
-We wrote 50 instructions to measure how often the parser produced a correct rule
+\bss{We assembled and reviewed} 50 instructions to measure how often the parser produced a correct rule
 or asked for clarification (Table~\ref{tab:parser}). For each instruction we
-recorded the specifications we would accept as correct, or labeled it ``reject''.
+\bss{checked the specifications we accept} as correct, or labeled it ``reject''.
 We included clean instructions, paraphrases using other units, number words or
 negation, and compound instructions. Other items gave a vague distance or omitted
 it, went outside the schema (unknown places and fields, obligations, timers), or
@@ -2617,7 +2617,7 @@ asked when told to permit fast motion near people or to delete a rule. The
 two unnecessary questions came from the schema naming the zone
 \emph{doorway} without identifying it as the fire exit. These results cover
 one model and instructions
-we wrote, score the decision to ask, not the question, and estimate no error rate. They show that a validated front end can be precise and conservative
+\bss{we curated}, score the decision to ask, not the question, and estimate no error rate. They show that a validated front end can be precise and conservative
 on this schema, but not how it fares on operators' own phrasing.
 
 \begin{figure}[!t]
@@ -2773,7 +2773,7 @@ zero-budget CMDP constraint, which is exact on trajectories from $\rho$. A gate 
 unconstrained optimum, or the old optimum after a tightening, can lose up to
 the sharp bound $\gamma\Delta/(1-\gamma)$. The warehouse simulation and the FrozenLake benchmark illustrated
 these effects, and the warehouse activation experiment showed next-decision
-enforcement from complete specifications. In a preliminary study of 50 author-written instructions, no accepted rule disagreed with its gold reading.
+enforcement from complete specifications. In a preliminary study of 50 \bss{author-curated} instructions, no accepted rule disagreed with its gold reading.
 Still, validation alone cannot establish that the rule matches what
 the user meant; instruction resolution, concurrency, operators' phrasing, real perception, and a
 physical robot remain untested.
