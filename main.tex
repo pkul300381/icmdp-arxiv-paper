@@ -2305,7 +2305,7 @@ discounted number of excluded actions and (b) return of the penalized optimal
 policy. The solid vertical line is the critical penalty
 $\lambda_I^*=1.26$ of Theorem~\ref{thm:penalty}(a), the dotted one the
 worst-case threshold $\Delta/(1-\gamma)=202$ of Theorem~\ref{thm:penalty}(b);
-the dashed horizontal line is $V_I^*(\rho)$.}
+the dashed horizontal line is $V_I^*(\rho)$. \bss{Markers: the sampled weights.}}
 \label{fig:penalty}
 \end{figure}
 
@@ -2328,7 +2328,9 @@ $1.44$. The compiled rule requires no such tuning.
 \includegraphics[width=\columnwidth]{figures/fig_gap.pdf}
 \caption{Optimal ICMDP value and value of the runtime-only gate (a
 post-posed shield) from $\rho$ as the worker becomes more stationary;
-warehouse, rule $\Iprox$.}
+warehouse, rule $\Iprox$. \bss{The gate breaks ties by lowest index, here the
+best tie choice; at $p_{\mathrm{stay}}=0.9$ the worst tie choice loses 75.7\%
+instead of 11.8\%.}}
 \label{fig:gap}
 \end{figure}
 
@@ -2450,7 +2452,9 @@ an upper bound on $V^*_{I_2}$.
 \includegraphics[width=\columnwidth]{figures/fig_noise.pdf}
 \caption{Perception noise. The worker estimate is displaced with probability
 $0.5$ to another cell within the certified bound $e$ (Manhattan distance), if one exists,
-and the certified set is every cell within $e$ of the estimate. (a) Fraction of decisions executing an
+and the certified set is every cell within $e$ of the estimate. \bss{The point
+and robust gates act on the exact-state ICMDP policy; robust planning plans on
+the certified sets.} (a) \bss{Percent} of decisions executing an
 excluded action (zero for both robust methods, whose lines coincide);
 (b) throughput. Bands: 95\% confidence intervals, 150
 rollouts.}
@@ -2618,7 +2622,8 @@ with penalized rewards ($\lambda=1,10,203$), with a Lagrangian multiplier, and
 unconstrained; the curves for $\lambda=10$, $\lambda=203$, and the Lagrangian
 learner coincide:
 (a) cumulative excluded actions executed during training; (b) exact return of
-the greedy policy from $\rho$, with the range over seeds shaded.}
+the greedy policy from $\rho$, with the range over seeds shaded \bss{and $V_I^*$
+dashed}.}
 \label{fig:qlearning}
 \end{figure}
 

@@ -620,3 +620,27 @@ the code repository was not used for these edits.
     main.tex, author footnote (l.92): "S. Das is with Columbia University"
     became "S. Das is with Columbia University, New York, NY, USA", as for the
     other two authors (the institution's city and country). 20 pages.
+85. [BSS] Figures easier to read at print size; captions to match (GPT
+    figure review); code revision a56ca5c.
+    Code repo: plots.py only (2c97473), figures regenerated (a56ca5c); no
+    result changed. Fig. \ref{fig:penalty}: a marker at every sampled
+    penalty weight (was every third), so the transition is not read as more
+    finely sampled than it was. Fig. \ref{fig:gap}: y-axis extended so the
+    legend sits below both curves. Fig. \ref{fig:noise}: shorter legend
+    labels ("point gate", "robust gate", "robust plan + gate"), so the
+    figure fits the column (274 pt wide before, scaled down by LaTeX; now
+    234 pt); panel (a) in percent. Fig. \ref{fig:qlearning}(b): the $V_I^*$
+    legend entry, whose sample sat near zero, replaced by a label at the
+    right end of the dashed line at 5.96.
+    main.tex, captions: Fig. \ref{fig:penalty} "Markers: the sampled
+    weights."; Fig. \ref{fig:gap} "The gate breaks ties by lowest index,
+    here the best tie choice; at $p_{\mathrm{stay}}=0.9$ the worst tie
+    choice loses 75.7\% instead of 11.8\%."; Fig. \ref{fig:noise} "The
+    point and robust gates act on the exact-state ICMDP policy; robust
+    planning plans on the certified sets." and "(a) Fraction" became "(a)
+    Percent"; Fig. \ref{fig:qlearning} "and $V_I^*$ dashed".
+    references.bib, icmdp2026code: "Revision a4188cb" became "Revision
+    a56ca5c". figures/: the five regenerated files.
+    Not changed: Fig. \ref{fig:updates} (its caption already defines the two
+    events); no panel cut (a single panel would save no height).
+    20 pages, no undefined references or BibTeX warnings, no overfull boxes.
