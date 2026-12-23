@@ -712,6 +712,10 @@ the code repository was not used for these edits.
     outcome," cut (stays in Table \ref{tab:parser}), and "no accepted rule
     disagreed with its gold reading" became "and no wrong rule" (defined in
     the same table; the full sentence stays in the Conclusion).
+    Section II (l.449): "These approaches keep expected cumulative cost as
+    their main way of representing a constraint." cut after the merge with
+    item 86, which had brought the paper to 21 pages; the paragraph opens
+    with the same point.
     Section II (l.478): "; ICMDP adds a validated path from natural
     language to the compiled rule, checks before activation, and versioned
     updates" cut; the Positioning paragraph says it.
