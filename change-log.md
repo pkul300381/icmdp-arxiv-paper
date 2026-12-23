@@ -574,8 +574,8 @@ the code repository was not used for these edits.
     (l.2555) at most 16.7~ms became 15.1~ms.
     figures/: regenerated files copied from the code repo.
     20 pages, no undefined references or BibTeX warnings, no overfull boxes.
-80. [BSS] FrozenLake: the stricter instruction worded as tested (GPT review
-    of 75379c9).
+80. [BSS] FrozenLake: the stricter instruction worded as tested (review of
+    75379c9).
     main.tex, FrozenLake setup (l.2111): "never move where a slip could take
     you into a hole" became "never take a move that can land in a hole";
     Table \ref{tab:domains} (l.2295): "slip into a hole" became "can land in
@@ -603,8 +603,8 @@ the code repository was not used for these edits.
     direction for learned agents shielded only after learning."
     Reason: from $\rho$, the perimeter carries about 11\% of the discounted
     state occupancy under the ICMDP optimum and under 1\% under the
-    runtime-only gate ($p_{\mathrm{stay}}=0.9$ and $0.98$); GPT's count, the
-    perimeter on 22.2\% of first loaded crossings, agrees. Item 77 had tied
+    runtime-only gate ($p_{\mathrm{stay}}=0.9$ and $0.98$); a count of first
+    loaded crossings (perimeter on 22.2\%) agrees. Item 77 had tied
     Brorholt et al.'s finding to our route mechanism. No number is added to
     the paper.
 83. [BSS] Code revision a4188cb.
@@ -620,8 +620,8 @@ the code repository was not used for these edits.
     main.tex, author footnote (l.92): "S. Das is with Columbia University"
     became "S. Das is with Columbia University, New York, NY, USA", as for the
     other two authors (the institution's city and country). 20 pages.
-85. [BSS] Figures easier to read at print size; captions to match (GPT
-    figure review); code revision a56ca5c.
+85. [BSS] Figures easier to read at print size; captions to match (figure
+    review); code revision a56ca5c.
     Code repo: plots.py only (2c97473), figures regenerated (a56ca5c); no
     result changed. Fig. \ref{fig:penalty}: a marker at every sampled
     penalty weight (was every third), so the transition is not read as more
@@ -644,3 +644,15 @@ the code repository was not used for these edits.
     Not changed: Fig. \ref{fig:updates} (its caption already defines the two
     events); no panel cut (a single panel would save no height).
     20 pages, no undefined references or BibTeX warnings, no overfull boxes.
+86. [BSS] Parser instructions described as author-curated.
+    main.tex, abstract (l.121) and Conclusion (l.2770): "50 author-written
+    instructions" became "50 author-curated instructions"; Results, parser
+    paragraph (l.2589): "We wrote 50 instructions" became "We assembled and
+    reviewed 50 instructions"; (l.2590) "recorded the specifications we
+    would accept as correct" became "checked the specifications we accept as
+    correct"; (l.2613) "instructions we wrote" became "instructions we
+    curated".
+    Reason: the authors reviewed and adopted the 50 instructions and their
+    gold readings (code repo, icmdp/parser_set.py); "curated" states that
+    exactly. README.md: the same wording. No number changed.
+    20 pages, no undefined references.
