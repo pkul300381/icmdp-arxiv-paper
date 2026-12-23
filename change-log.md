@@ -482,4 +482,95 @@ the code repository was not used for these edits.
     natbib replaces that environment and printed it at the text size.
     Reason: page budget. The paper goes from 21 to 20 pages with item 71
     included and no text cut; without this line it stays at 21.
-
+73. [BSS] Change marking for co-author review (2026-12-23).
+    main.tex, preamble (l.30-38): \usepackage{soul}, \sethlcolor{red!20},
+    \soulregister for \cite, \ref and \eqref, and two macros:
+    \bss{...} prints its text on a light red background, and \bsscut prints
+    a small red triangle where text was cut. All [BSS] edits from item 74 on
+    use them. For the final version, replace the two definitions by
+    \newcommand{\bss}[1]{#1} and \newcommand{\bsscut}{}.
+74. [BSS] No count of the compared works.
+    main.tex, Introduction (l.183): "a targeted set of twelve close
+    precedents" became "a targeted set of close precedents"; Conclusion
+    (l.2745): "Among the twelve close precedents in" became "Among the close
+    precedents in".
+    Reason: Table \ref{tab:related_positioning} has twelve comparison rows,
+    but one row covers two works (Yang et al. and Lou et al.), so it
+    compares thirteen. The table itself shows the set.
+75. [BSS] gamma = 0 remark cut from the Positioning paragraph.
+    main.tex, Section II (l.541): the sentence "For $\gamma=0$ it reduces to
+    choosing the best admissible action in each state, a bandit whose
+    available arms depend on the state \cite{kleinberg2010sleeping}; the gate
+    is then optimal, and the loss bound of Theorem~\ref{thm:runtime_gap}
+    vanishes." was removed (marked \bsscut).
+    Reason: correct but low value; "sleeping bandit" concerns learning
+    unknown rewards, while the model here is known. Saves about three lines.
+    kleinberg2010sleeping stays in references.bib, no longer cited.
+76. [BSS] Tie-breaking stated once in the evaluation; cross-check under the
+    same rule.
+    main.tex, Section VII baselines (l.2181): "(the shield once the
+    tie-breaking rule of~\eqref{eq:gate_policy} is fixed, here the
+    lowest-indexed maximizer)" became "(the shield with ties
+    in~\eqref{eq:gate_policy} broken by lowest index)"; (l.2186) "and the
+    gate's value" became "and, with the same tie-breaking, the gate's value";
+    Fig. \ref{fig:gap} paragraph (l.2337): "(Fig.~\ref{fig:gap},
+    lowest-indexed tie-breaking)" became "(Fig.~\ref{fig:gap})". The
+    statement in Section V (after eq. \eqref{eq:gate_policy}) is unchanged.
+    Reason: three mentions reduced to two. The cross-check agrees only under
+    a common tie rule: exact ties occur, and in a clean install with the
+    pinned versions MDPtoolbox's rounding (about 1e-12) chose other tied
+    actions in 13 states, giving a gate value of 5.058 against 5.261 (the
+    5.100 in the 2026-12-22 hand-off note is the same effect). Fixed in the
+    code (item 79).
+77. [BSS] Brorholt et al. merged into the explanation; tie range reported.
+    main.tex, Fig. \ref{fig:gap} paragraph (l.2342): "... slows the robot
+    down. Brorholt et al.~\cite{brorholt2023hybrid} report the same
+    direction for learned agents: those shielded during learning
+    outperformed those shielded only afterward, whose learned strategy
+    contradicted the shield." became "... slows the robot down, as Brorholt
+    et al.~\cite{brorholt2023hybrid} observed for agents shielded only after
+    learning. Ties matter as well: in 48 states several admissible actions
+    share the best unconstrained value. Lowest-index tie-breaking is here
+    also the best choice among them; the worst choice loses 75.7\% at the
+    default setting."
+    Reason: Brorholt et al. are already cited for this point in Section V.
+    The tie range is new: choosing among tied actions is an MDP restricted
+    to the tie sets, so the best and worst gate values are exact optima.
+    Warehouse default: $V_I^*=5.963$, lowest index 5.261 (11.8\% loss, the
+    reported value and also the best tie choice), worst 1.450 (75.7\%);
+    across Fig. \ref{fig:gap} the worst choice loses 53.5 to 79.0\%.
+    FrozenLake: ties do not change the gate's value. Numbers from code
+    results/e3_gap.json (item 79); the bound of
+    Theorem~\ref{thm:runtime_gap} holds for every tie choice (checked).
+78. [BSS] Corsi et al.: no claim that Fig. 4 tests neither.
+    main.tex, Fig. \ref{fig:updates} paragraph (l.2409): ", who also time
+    the online adaptation and treat safe handover between specifications;
+    Fig.~\ref{fig:updates} tests neither." became ", which also switch
+    specifications online."
+    Reason: the evaluation does time activation (25.1 ms) and tests the
+    switch between rule versions, so "tests neither" undersold it; shorter.
+    Items 73-78: 20 pages, no undefined references or BibTeX warnings, no
+    overfull boxes; items 75-78 free about five lines.
+79. [BSS] Code revision d0e51a2: one tie rule, tie range, reproducible setup.
+    Code repo (github.com/b630-s/intent-constrained-mdp), commits d74c4e6
+    (source), 835193a (results and figures), d0e51a2 (CI):
+    greedy choices (planner policy, runtime-only gate, gate repair) take the
+    lowest action index among actions within 1e-9 of the best
+    (icmdp/solvers.py, TIE_TOL), so rounding no longer decides exact ties;
+    E3 records the gate's value under the best and the worst tie choice
+    (the numbers of item 77); check_theory.py has 37 checks (ties, tie range,
+    repair consistency added), all pass; crosscheck.py (E12) uses the same
+    decision rule, agrees to 4.75e-12 and fails with exit code 1 on a
+    mismatch; README gives the setup in a fresh virtual environment; GitHub
+    Actions installs requirements.txt on Linux and Windows and runs both
+    checks on every push (passing). All results were regenerated in a clean
+    environment with the pinned versions: identical to the previous run
+    except timings; the five figures are pixel-identical.
+    references.bib, icmdp2026code: note "Revision a46ac86" became
+    "Revision d0e51a2".
+    main.tex, timings from the new run (timings vary between runs):
+    Scenario A (l.2402) median 25.1~ms became 24.5~ms; static checks
+    (l.2553) at most 38.2~ms became 36.0~ms; random specifications
+    (l.2555) at most 16.7~ms became 15.1~ms.
+    figures/: regenerated files copied from the code repo.
+    20 pages, no undefined references or BibTeX warnings, no overfull boxes.

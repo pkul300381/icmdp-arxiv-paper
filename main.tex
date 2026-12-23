@@ -28,6 +28,14 @@
 \algrenewcommand\algorithmicrequire{\textbf{Input:}}
 \algrenewcommand\algorithmicensure{\textbf{Output:}}
 \algrenewcommand\algorithmiccomment[1]{\hfill{\footnotesize$\triangleright$~#1}}
+% Change marking for co-author review: [BSS] edits on a red background, cuts
+% marked by a red triangle. Final version: \newcommand{\bss}[1]{#1} and
+% \newcommand{\bsscut}{}.
+\usepackage{soul}
+\sethlcolor{red!20}
+\soulregister\cite7 \soulregister\ref7 \soulregister\eqref7
+\newcommand{\bss}[1]{\hl{#1}}
+\newcommand{\bsscut}{\textcolor{red}{$^{\blacktriangledown}$}}
 
 % -----------------------------------------------------------------------
 %  Theorem environments
@@ -172,7 +180,7 @@ excludes, and Section~\ref{sec:why} makes these comparisons precise.
 The Intent-Constrained MDP (ICMDP) we propose separates three objects:
 operational availability $\cA_0$, the compiled instruction rule $I$, and the
 version of $I$ that governs each decision. Table~\ref{tab:related_positioning}
-sets it beside a targeted set of twelve close precedents, judged from their
+sets it beside \bss{a targeted set of close precedents}, judged from their
 published descriptions. In that set, none keeps these three objects fully
 apart, and none offers versioned validation and atomic activation of a changed
 rule. We express the rule in a small typed language. The
@@ -530,11 +538,7 @@ runtime gate is a post-posed shield, which overrides an unsafe choice
 \cite{alshiekh2018shielding}; see also
 \cite{jansen2020probshields,koenighofer2025shields}. The same restriction can
 also be written as a zero-budget CMDP \cite{altman1999} or as a probability-one
-constraint \cite{sootla2022saute,castellano2022reinforcement}. For
-$\gamma=0$ it reduces to choosing the best admissible action in each state, a
-bandit whose available arms depend on the state \cite{kleinberg2010sleeping};
-the gate is then optimal, and the loss bound of
-Theorem~\ref{thm:runtime_gap} vanishes. What ICMDP adds is the arrangement
+constraint \cite{sootla2022saute,castellano2022reinforcement}.\bsscut{} What ICMDP adds is the arrangement
 around these mechanisms: it compiles one validated rule from language and
 shares it between stochastic planning over future states and filtering at
 execution. It also
@@ -2174,13 +2178,12 @@ gate $\mu_{\mathrm{gate}}$ of~\eqref{eq:gate_policy}, invalid-action masking
 (primal--dual) learning. We relate the results to published ones by direction
 and mechanism, not by value. Given the model, the rule, and a penalty weight,
 the penalized optimum, the zero-budget CMDP, and the post-posed shield are
-determined exactly (the shield once the tie-breaking rule
-of~\eqref{eq:gate_policy} is fixed, here the lowest-indexed maximizer); we
+determined exactly \bss{(the shield with ties in~\eqref{eq:gate_policy} broken by lowest index)}; we
 report penalty weights on both sides of
 $\lambda_I^*$ and a full sweep (Fig.~\ref{fig:penalty}). The Python version
 of MDPtoolbox \cite{chades2014mdptoolbox}, run in place of our solvers,
 reproduces the unconstrained and constrained optima, the critical penalty,
-and the gate's value in both domains to $5\times10^{-12}$. Beyond the penalty
+and, \bss{with the same tie-breaking,} the gate's value in both domains to $5\times10^{-12}$. Beyond the penalty
 weight, only the learners have settings to choose: step size, exploration
 rate, and dual step size. Unless stated otherwise, the warehouse rule is
 $\Iprox$. Table~\ref{tab:baselines} compares (i) the unconstrained optimal
@@ -2331,15 +2334,16 @@ warehouse, rule $\Iprox$.}
 
 \paragraph{Runtime-only enforcement (Theorem~\ref{thm:runtime_gap})}
 We measured the loss from runtime-only enforcement as the worker's stay
-probability increased (Fig.~\ref{fig:gap}, lowest-indexed tie-breaking). The relative loss rose
+probability increased (Fig.~\ref{fig:gap}).\bsscut{} The relative loss rose
 monotonically, from 0.4\% for a constantly moving worker to 20.1\% at
 $p_{\mathrm{stay}}=0.98$. When a
 stationary worker blocks fast passage, the ICMDP planner takes the perimeter. The
 runtime-only policy keeps choosing the aisle because it values the route as if
-fast motion would remain available, and the gate then slows the robot down.
-Brorholt et al.~\cite{brorholt2023hybrid} report the same direction for learned
-agents: those shielded during learning outperformed those shielded only
-afterward, whose learned strategy contradicted the shield.
+fast motion would remain available, and the gate then slows the robot down\bss{,
+as Brorholt et al.~\cite{brorholt2023hybrid} observed for agents shielded only
+after learning. Ties matter as well: in 48 states several admissible actions
+share the best unconstrained value. Lowest-index tie-breaking is here also the
+best choice among them; the worst choice loses 75.7\% at the default setting.}
 
 At the default setting, the largest state loss was 4.58, against the worst
 case $\gamma\Delta/(1-\gamma)\approx191.9$ of part~(c), which is sharp across
@@ -2395,16 +2399,14 @@ a set delay.
 \textbf{Scenario A}, a tightening while replanning is pending: no decision
 behind the gate violated the new rule. The wet-floor instruction arrived at
 decision 200, and the system classified it as a tightening and installed it
-within that decision (median 25.1~ms from validation to installation, without
+within that decision (median \bss{24.5}~ms from validation to installation, without
 the LLM call and with the compiled mask cached; timings vary between runs).
 The gate enforced it from the next decision and repaired the proposal at 77\%
 of decisions 200--240, until the revised proposal arrived 40 decisions later.
 Without the gate, the rule took effect only then, and the robot executed a
 prohibited fast move at 31\% of those decisions (Fig.~\ref{fig:updates}).
 The gated rate is zero by construction, as for the dynamic shields of Corsi et
-al.~\cite{corsi2025dynamicshield}, who also time the online adaptation and
-treat safe handover between specifications; Fig.~\ref{fig:updates} tests
-neither.
+al.~\cite{corsi2025dynamicshield}, \bss{which also switch specifications online}.
 Keeping the gated stale policy indefinitely, whose loss
 Theorem~\ref{thm:updates}(d) bounds, would give a mean discounted value of
 1.25 from the states reached at the switch, against 4.29 for the new optimum;
@@ -2548,9 +2550,9 @@ intended one.
 
 Exhaustive search over representative assignments, without a SAT solver,
 produced a full report on feasibility, vacuity, and redundancy for each
-instruction in Table~\ref{tab:static} in at most 38.2~ms (best of five runs),
+instruction in Table~\ref{tab:static} in at most \bss{36.0}~ms (best of five runs),
 and checked feasibility of random specifications with up to 64 prohibitions
-in at most 16.7~ms. Those with 32 or more were infeasible, so the search stopped
+in at most \bss{15.1}~ms. Those with 32 or more were infeasible, so the search stopped
 at a witness; these times do not bound certification of a feasible rule.
 
 \begin{table}[!t]
@@ -2740,7 +2742,7 @@ assurances while an instruction awaits validation.
 
 The ICMDP distinguishes what the robot can do, what the operator has excluded, and
 which rule version governs the current decision; for a fixed rule it is a
-restricted-action MDP. Among the twelve close precedents in
+restricted-action MDP. \bss{Among the close precedents in}
 Table~\ref{tab:related_positioning}, judged from their published descriptions,
 none keeps these three objects fully apart. A symbolic compiled rule lets the
 planner check
