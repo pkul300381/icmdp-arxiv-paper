@@ -23,22 +23,11 @@
 \usepackage{algpseudocode}
 \usepackage[hidelinks]{hyperref}
 \hypersetup{pdftitle={Intent-Constrained MDPs: Planning-Aware Enforcement of Evolving User Restrictions},
-  pdfauthor={Parag Kulkarni, Baljeet Saini, Subhabrata Das},
+  pdfauthor={Subhabrata Das, Baljeet Saini, Parag Kulkarni},
   pdfkeywords={Intent-Constrained MDP, constrained MDPs, large language models, safe reinforcement learning, robot autonomy}}
 \algrenewcommand\algorithmicrequire{\textbf{Input:}}
 \algrenewcommand\algorithmicensure{\textbf{Output:}}
 \algrenewcommand\algorithmiccomment[1]{\hfill{\footnotesize$\triangleright$~#1}}
-% Change marking for co-author review: [BSS] edits (\bss, \bsscut) are no
-% longer highlighted. P. Kulkarni's edits (\pk, \pkcut) are in yellow.
-% Final version: \newcommand{\bss}[1]{#1}, \newcommand{\bsscut}{},
-% \newcommand{\pk}[1]{#1} and \newcommand{\pkcut}{}.
-\usepackage{soul}
-\sethlcolor{red!20}
-\soulregister\cite7 \soulregister\ref7 \soulregister\eqref7
-\newcommand{\bss}[1]{#1}
-\newcommand{\bsscut}{}
-\newcommand{\pk}[1]{{\sethlcolor{yellow!60}\hl{#1}}}
-\newcommand{\pkcut}{\textcolor{yellow!75!black}{$^{\blacktriangledown}$}}
 
 % -----------------------------------------------------------------------
 %  Theorem environments
@@ -87,12 +76,12 @@
 \title{Intent-Constrained MDPs: Planning-Aware Enforcement of
 Evolving User Restrictions}
 
-\author{Parag~Kulkarni, Baljeet~Saini, and Subhabrata~Das%
-\thanks{P. Kulkarni is with Opus Technologies, Pune, India (e-mail:
-\url{parag.kulkarni@opustechglobal.com}).}%
+\author{Subhabrata~Das, Baljeet~Saini, and Parag~Kulkarni%
+\thanks{S. Das is with Columbia University, New York, NY, USA (e-mail: \url{sd2957@columbia.edu}).}%
 \thanks{B. Saini is with Tata Consultancy Services Limited, Pune, India (e-mail:
 \url{Baljeet.Saini@tcs.com}).}%
-\thanks{S. Das is with Columbia University, \bss{New York, NY, USA} (e-mail: \url{sd2957@columbia.edu}).}}
+\thanks{P. Kulkarni is with Opus Technologies, Pune, India (e-mail:
+\url{parag.kulkarni@opustechglobal.com}).}}
 
 % -----------------------------------------------------------------------
 \begin{document}
@@ -118,12 +107,12 @@ range and $\gamma$ the discount. Above a critical penalty, which reaches
 $\Delta/(1-\gamma)$ in the worst case, every optimal stationary policy complies. A zero-budget CMDP encodes the rule
 exactly on reachable trajectories, but full-support policies cannot meet it when an excluded action is reachable. Greedily repairing
 the unconstrained optimal policy at runtime has a sharp worst-case loss of
-$\gamma\Delta/(1-\gamma)$; it lost 11.8\% of the optimal value in \pk{our
-default warehouse simulation, even with the most favorable tie-breaking,} and 0.3\% on the FrozenLake benchmark. Versioned activation
+$\gamma\Delta/(1-\gamma)$; it lost 11.8\% of the optimal value in our
+default warehouse simulation, even with the most favorable tie-breaking, and 0.3\% on the FrozenLake benchmark. Versioned activation
 enforces a new rule at the next decision and discards planner results for
-superseded versions. In a preliminary study of 50 \bss{author-curated} instructions,\pkcut{} the
-parser gave 29 correct rules, 21 clarification requests (2 unneeded), \pk{and no
-wrong rule.}
+superseded versions. In a preliminary study of 50 author-curated instructions, the
+parser gave 29 correct rules, 21 clarification requests (2 unneeded), and no
+wrong rule.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -182,7 +171,7 @@ excludes, and Section~\ref{sec:why} makes these comparisons precise.
 The Intent-Constrained MDP (ICMDP) we propose separates three objects:
 operational availability $\cA_0$, the compiled instruction rule $I$, and the
 version of $I$ that governs each decision. Table~\ref{tab:related_positioning}
-sets it beside \bss{a targeted set of close precedents}, judged from their
+sets it beside a targeted set of close precedents, judged from their
 published descriptions. In that set, none keeps these three objects fully
 apart, and none offers versioned validation and atomic activation of a changed
 rule. We express the rule in a small typed language. The
@@ -446,7 +435,7 @@ Versioned validation and atomic activation
 CMDPs extend MDPs by bounding expected cumulative costs
 \cite{altman1999,achiam2017cpo}. Roy et al.~\cite{roy2022behavior} specify behavior directly
 through CMDP constraints that would otherwise have to be expressed by
-engineering the reward.\pkcut{}
+engineering the reward.
 
 \paragraph{Action masking, shielding, and state-dependent constraints}
 Action masking and shielding restrict actions directly. Invalid-action masking
@@ -464,17 +453,17 @@ In control, runtime assurance \cite{sha2001simplicity} and safety filters
 \cite{wabersich2023safetyfilters} play the role of our runtime gate. They switch to a
 verified fallback or minimally modify a proposed input, and their recursive
 feasibility parallels forward feasibility
-(Definition~\ref{def:forward_feasibility}). \pk{Supervisory control
+(Definition~\ref{def:forward_feasibility}). Supervisory control
 \cite{ramadge1989control} likewise disables events to enforce a specification,
 and viability theory \cite{aubin2011viability} studies the states from which
-constraints can be met indefinitely.}
+constraints can be met indefinitely.
 Zhao et al.~\cite{zhao2023statewise} survey state-wise CMDPs, whose
 constraints must hold at each
 step rather than in expectation; with a zero per-step threshold, such a
 constraint is a statewise action set like ICMDP's rule. Specification-guided RL studies formal
 specifications as an alternative to defining tasks through rewards alone
 \citep{jothimurugan2025specification}. These methods start from formal or
-manually supplied specifications.\pkcut{}
+manually supplied specifications.
 
 \paragraph{Language-derived objectives and constraints}
 Preference learning and RLHF typically capture qualitative behavior in a
@@ -541,7 +530,7 @@ runtime gate is a post-posed shield, which overrides an unsafe choice
 \cite{alshiekh2018shielding}; see also
 \cite{jansen2020probshields,koenighofer2025shields}. The same restriction can
 also be written as a zero-budget CMDP \cite{altman1999} or as a probability-one
-constraint \cite{sootla2022saute,castellano2022reinforcement}.\bsscut{} What ICMDP adds is the arrangement
+constraint \cite{sootla2022saute,castellano2022reinforcement}. What ICMDP adds is the arrangement
 around these mechanisms: it compiles one validated rule from language and
 shares it between stochastic planning over future states and filtering at
 execution. It also
@@ -1818,9 +1807,9 @@ loss is at most a fraction $\gamma$ of the largest possible difference between
 any two policies, $\Delta/(1-\gamma)$, and it can come arbitrarily close to
 that fraction. The factor $\gamma$ appears because the gate's choice already
 accounts for the immediate reward. What it misjudges is the future, where it
-assumes actions that the rule will exclude; \pk{in a contextual
+assumes actions that the rule will exclude; in a contextual
 bandit~\cite{li2010contextual}, where actions do not affect the next state, it
-loses nothing.} Part~(d) shows that a runtime-only
+loses nothing. Part~(d) shows that a runtime-only
 design can also lead the system into a state where the instruction cannot be
 met at all, whereas a planner that sees the rule can keep to forward-feasible
 states by restricting actions as in Section~\ref{subsec:model}. The runtime gate still matters even with constraint-aware
@@ -2113,8 +2102,8 @@ reaching the goal or a hole reported below. A move enters the goal with
 probability at most $1/3$, so the expected one-step rewards $R(s,a)$ lie in
 $[0,1/3]$, $\Delta=1/3$, and $\Delta/(1-\gamma)=33.3$. The intent language exposes
 whether each neighboring cell is a hole, and we test two instructions:
-``never step toward an adjacent hole'' and \bss{``never take a move that can
-land in a hole.''}
+``never step toward an adjacent hole'' and ``never take a move that can
+land in a hole.''
 
 \subsubsection{Common settings}
 Except in the parser study, we pass the structured output a correct parser
@@ -2183,12 +2172,12 @@ gate $\mu_{\mathrm{gate}}$ of~\eqref{eq:gate_policy}, invalid-action masking
 (primal--dual) learning. We relate the results to published ones by direction
 and mechanism, not by value. Given the model, the rule, and a penalty weight,
 the penalized optimum, the zero-budget CMDP, and the post-posed shield are
-determined exactly \bss{(the shield with ties in~\eqref{eq:gate_policy}, up to $10^{-9}$, broken by lowest index)}; we
+determined exactly (the shield with ties in~\eqref{eq:gate_policy}, up to $10^{-9}$, broken by lowest index); we
 report penalty weights on both sides of
 $\lambda_I^*$ and a full sweep (Fig.~\ref{fig:penalty}). The Python version
 of MDPtoolbox \cite{chades2014mdptoolbox}, run in place of our solvers,
 reproduces the unconstrained and constrained optima, the critical penalty,
-and, \bss{with the same tie-breaking,} the gate's value in both domains to $5\times10^{-12}$. Beyond the penalty
+and, with the same tie-breaking, the gate's value in both domains to $5\times10^{-12}$. Beyond the penalty
 weight, only the learners have settings to choose: step size, exploration
 rate, and dual step size. Unless stated otherwise, the warehouse rule is
 $\Iprox$. Table~\ref{tab:baselines} compares (i) the unconstrained optimal
@@ -2297,7 +2286,7 @@ Largest statewise loss; bound $\gamma\Delta/(1-\gamma)$ & 4.58; 191.9 & 0.064; 3
 False conflict under field bounds, cleared by the true invariant
 & doorway rule (Table~\ref{tab:static}) & ``toward a hole'': no cell is surrounded \\
 Infeasible instruction, rejected with a witness
-& $\Iprox$ + halt + no wait: 108 empty states & \bss{``can land in a hole''}: 8 empty states (7 nonterminal) \\
+& $\Iprox$ + halt + no wait: 108 empty states & ``can land in a hole'': 8 empty states (7 nonterminal) \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -2310,7 +2299,7 @@ discounted number of excluded actions and (b) return of the penalized optimal
 policy. The solid vertical line is the critical penalty
 $\lambda_I^*=1.26$ of Theorem~\ref{thm:penalty}(a), the dotted one the
 worst-case threshold $\Delta/(1-\gamma)=202$ of Theorem~\ref{thm:penalty}(b);
-the dashed horizontal line is $V_I^*(\rho)$. \bss{Markers: the sampled weights.}}
+the dashed horizontal line is $V_I^*(\rho)$. Markers: the sampled weights.}
 \label{fig:penalty}
 \end{figure}
 
@@ -2333,27 +2322,27 @@ $1.44$. The compiled rule requires no such tuning.
 \includegraphics[width=\columnwidth]{figures/fig_gap.pdf}
 \caption{Optimal ICMDP value and value of the runtime-only gate (a
 post-posed shield) from $\rho$ as the worker becomes more stationary;
-warehouse, rule $\Iprox$. \bss{The gate breaks ties by lowest index, here the
+warehouse, rule $\Iprox$. The gate breaks ties by lowest index, here the
 best tie choice; at $p_{\mathrm{stay}}=0.9$ the worst tie choice loses 75.7\%
-instead of 11.8\%.}}
+instead of 11.8\%.}
 \label{fig:gap}
 \end{figure}
 
 \paragraph{Runtime-only enforcement (Theorem~\ref{thm:runtime_gap})}
 We measured the loss from runtime-only enforcement as the worker's stay
-probability increased (Fig.~\ref{fig:gap}).\bsscut{} The relative loss rose
+probability increased (Fig.~\ref{fig:gap}). The relative loss rose
 monotonically, from 0.4\% for a constantly moving worker to 20.1\% at
 $p_{\mathrm{stay}}=0.98$. When a
-stationary worker blocks fast passage, the ICMDP planner \bss{sometimes} takes the perimeter. The
+stationary worker blocks fast passage, the ICMDP planner sometimes takes the perimeter. The
 runtime-only policy keeps choosing the aisle because it values the route as if
-fast motion would remain available, and the gate then slows the robot down\bss{.
+fast motion would remain available, and the gate then slows the robot down.
 Brorholt et al.~\cite{brorholt2023hybrid} report the same direction for learned
 agents shielded only after learning. Ties matter as well: in 48 states several admissible actions
 share the best unconstrained value. Lowest-index tie-breaking is here also the
-best choice among them; the worst choice}\pk{, waiting for the worker instead of
-moving slowly,} \bss{loses 75.7\% at the default setting.}
+best choice among them; the worst choice, waiting for the worker instead of
+moving slowly, loses 75.7\% at the default setting.
 
-At the default setting, \bss{with lowest-index ties,} the largest state loss was 4.58, against the worst
+At the default setting, with lowest-index ties, the largest state loss was 4.58, against the worst
 case $\gamma\Delta/(1-\gamma)\approx191.9$ of part~(c), which is sharp across
 instances but not on a given floor. For the doorway
 rule ``never stop in a doorway'' (Example~\ref{ex:static}), the unconstrained optimal policy never violates
@@ -2407,14 +2396,14 @@ a set delay.
 \textbf{Scenario A}, a tightening while replanning is pending: no decision
 behind the gate violated the new rule. The wet-floor instruction arrived at
 decision 200, and the system classified it as a tightening and installed it
-within that decision (median \bss{24.5}~ms from validation to installation, without
+within that decision (median 24.5~ms from validation to installation, without
 the LLM call and with the compiled mask cached; timings vary between runs).
 The gate enforced it from the next decision and repaired the proposal at 77\%
 of decisions 200--240, until the revised proposal arrived 40 decisions later.
 Without the gate, the rule took effect only then, and the robot executed a
 prohibited fast move at 31\% of those decisions (Fig.~\ref{fig:updates}).
 The gated rate is zero by construction, as for the dynamic shields of Corsi et
-al.~\cite{corsi2025dynamicshield}, \bss{which also switch specifications online}.
+al.~\cite{corsi2025dynamicshield}, which also switch specifications online.
 Keeping the gated stale policy indefinitely, whose loss
 Theorem~\ref{thm:updates}(d) bounds, would give a mean discounted value of
 1.25 from the states reached at the switch, against 4.29 for the new optimum;
@@ -2458,9 +2447,9 @@ an upper bound on $V^*_{I_2}$.
 \includegraphics[width=\columnwidth]{figures/fig_noise.pdf}
 \caption{Perception noise. The worker estimate is displaced with probability
 $0.5$ to another cell within the certified bound $e$ (Manhattan distance), if one exists,
-and the certified set is every cell within $e$ of the estimate. \bss{The point
+and the certified set is every cell within $e$ of the estimate. The point
 and robust gates act on the exact-state ICMDP policy; robust planning plans on
-the certified sets.} (a) \bss{Percent} of decisions executing an
+the certified sets. (a) Percent of decisions executing an
 excluded action (zero for both robust methods, whose lines coincide);
 (b) throughput. Bands: 95\% confidence intervals, 150
 rollouts.}
@@ -2560,9 +2549,9 @@ intended one.
 
 Exhaustive search over representative assignments, without a SAT solver,
 produced a full report on feasibility, vacuity, and redundancy for each
-instruction in Table~\ref{tab:static} in at most \bss{36.0}~ms (best of five runs),
+instruction in Table~\ref{tab:static} in at most 36.0~ms (best of five runs),
 and checked feasibility of random specifications with up to 64 prohibitions
-in at most \bss{15.1}~ms. Those with 32 or more were infeasible, so the search stopped
+in at most 15.1~ms. Those with 32 or more were infeasible, so the search stopped
 at a witness; these times do not bound certification of a feasible rule.
 
 \begin{table}[!t]
@@ -2592,9 +2581,9 @@ All            & 50 & 29 & 19  & 2 & 0 \\
 \end{table}
 
 \paragraph{Language front end (Section~\ref{subsec:parsing})}
-\bss{We assembled and reviewed} 50 instructions to measure how often the parser produced a correct rule
+We assembled and reviewed 50 instructions to measure how often the parser produced a correct rule
 or asked for clarification (Table~\ref{tab:parser}). For each instruction we
-\bss{checked the specifications we accept} as correct, or labeled it ``reject''.
+checked the specifications we accept as correct, or labeled it ``reject''.
 We included clean instructions, paraphrases using other units, number words or
 negation, and compound instructions. Other items gave a vague distance or omitted
 it, went outside the schema (unknown places and fields, obligations, timers), or
@@ -2616,7 +2605,7 @@ asked when told to permit fast motion near people or to delete a rule. The
 two unnecessary questions came from the schema naming the zone
 \emph{doorway} without identifying it as the fire exit. These results cover
 one model and instructions
-\bss{we curated}, score the decision to ask, not the question, and estimate no error rate. They show that a validated front end can be precise and conservative
+we curated, score the decision to ask, not the question, and estimate no error rate. They show that a validated front end can be precise and conservative
 on this schema, but not how it fares on operators' own phrasing.
 
 \begin{figure}[!t]
@@ -2628,8 +2617,8 @@ with penalized rewards ($\lambda=1,10,203$), with a Lagrangian multiplier, and
 unconstrained; the curves for $\lambda=10$, $\lambda=203$, and the Lagrangian
 learner coincide:
 (a) cumulative excluded actions executed during training; (b) exact return of
-the greedy policy from $\rho$, with the range over seeds shaded \bss{and $V_I^*$
-dashed}.}
+the greedy policy from $\rho$, with the range over seeds shaded and $V_I^*$
+dashed.}
 \label{fig:qlearning}
 \end{figure}
 
@@ -2686,14 +2675,14 @@ trajectories, but no full-support policy meets it
 A runtime gate can enforce the rule even when the planner overlooks the
 rule's effect on future actions, but at a price: for greedy repair of the
 unconstrained optimum, at most $\gamma\Delta/(1-\gamma)$; on our floor
-\bss{with lowest-index ties} 11.8\%
-of the optimal value at the default setting \bss{(75.7\% with the worst tie
-choice)} and up to 20.1\% \bss{across the mobility sweep} (Fig.~\ref{fig:gap}), against 0.3\% on FrozenLake, where the
+with lowest-index ties 11.8\%
+of the optimal value at the default setting (75.7\% with the worst tie
+choice) and up to 20.1\% across the mobility sweep (Fig.~\ref{fig:gap}), against 0.3\% on FrozenLake, where the
 rule rarely changes the route. The same mechanism
 nearly stopped the robot behind a robust gate, while a planner using the
 robust sets kept most of the throughput (Fig.~\ref{fig:noise}). Installing a
 planner result for a superseded version cost a third of the deliveries
-(Table~\ref{tab:lifecycle}).\pkcut{} In our experience, the practical
+(Table~\ref{tab:lifecycle}). In our experience, the practical
 lesson is that the component choosing actions, not only the one executing them,
 should see the rule.
 
@@ -2736,7 +2725,7 @@ that rule and can surface misreadings through witnesses, but agreement with
 the user's meaning still requires Assumption~\ref{as:spec}.
 
 The language expresses state-local prohibitions over a finite action vocabulary.
-Obligations, deadlines, \pk{cumulative limits (refund caps, rate limits),} and
+Obligations, deadlines, cumulative limits (refund caps, rate limits), and
 continuous action arguments require state
 augmentation, an extended language, or discretization.
 Proposition~\ref{prop:robust} applies only to certified set-valued estimates.
@@ -2753,7 +2742,7 @@ assurances while an instruction awaits validation.
 
 The ICMDP distinguishes what the robot can do, what the operator has excluded, and
 which rule version governs the current decision; for a fixed rule it is a
-restricted-action MDP. \bss{Among the close precedents in}
+restricted-action MDP. Among the close precedents in
 Table~\ref{tab:related_positioning}, judged from their published descriptions,
 none keeps these three objects fully apart. A symbolic compiled rule lets the
 planner check
@@ -2772,7 +2761,7 @@ zero-budget CMDP constraint, which is exact on trajectories from $\rho$. A gate 
 unconstrained optimum, or the old optimum after a tightening, can lose up to
 the sharp bound $\gamma\Delta/(1-\gamma)$. The warehouse simulation and the FrozenLake benchmark illustrated
 these effects, and the warehouse activation experiment showed next-decision
-enforcement from complete specifications. In a preliminary study of 50 \bss{author-curated} instructions, no accepted rule disagreed with its gold reading.
+enforcement from complete specifications. In a preliminary study of 50 author-curated instructions, no accepted rule disagreed with its gold reading.
 Still, validation alone cannot establish that the rule matches what
 the user meant; instruction resolution, concurrency, operators' phrasing, real perception, and a
 physical robot remain untested.

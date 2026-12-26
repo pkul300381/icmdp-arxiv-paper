@@ -1,7 +1,7 @@
 # Intent-Constrained MDPs: Planning-Aware Enforcement of Evolving User Restrictions
 
-LaTeX source of the paper by Parag Kulkarni (Opus Technologies), Baljeet
-Saini (Tata Consultancy Services), and Subhabrata Das (Columbia University).
+LaTeX source of the paper by Subhabrata Das (Columbia University), Baljeet
+Saini (Tata Consultancy Services), and Parag Kulkarni (Opus Technologies).
 The paper is in revision.
 
 ## What the paper is about
@@ -71,18 +71,7 @@ A TeX distribution with the IEEEtran class is required (TeX Live: the
 or `pdflatex main`, `bibtex main`, and `pdflatex main` twice. The paper is
 20 pages. The PDF is not tracked; build it from the source.
 
-## Change marking and the change log
-
-Changes under review are highlighted in the PDF: `\bss{...}` prints new text
-on a light red background, and `\bsscut` prints a small red triangle where
-text was cut (B. Saini's edits). `\pk{...}` and `\pkcut` do the same in
-yellow (P. Kulkarni's edits). For a clean copy, replace the four definitions
-in the preamble by
-
-    \newcommand{\bss}[1]{#1}
-    \newcommand{\bsscut}{}
-    \newcommand{\pk}[1]{#1}
-    \newcommand{\pkcut}{}
+## Change log
 
 Every change to the paper gets the next numbered item in `change-log.md`,
 with the location, the old and new text, and the reason. Items prefixed

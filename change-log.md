@@ -731,3 +731,19 @@ the code repository was not used for these edits.
     text, so the edits can still be found. The yellow marking for
     P. Kulkarni's edits is unchanged. No wording changed; 20 pages, no
     undefined references or BibTeX warnings, no overfull boxes.
+94. Final version of main.tex: author order, change marking removed
+    (2026-12-26).
+    Author order: first and third author exchanged. Byline (l.79) "Parag
+    Kulkarni, Baljeet Saini, and Subhabrata Das" became "Subhabrata Das,
+    Baljeet Saini, and Parag Kulkarni"; the three \thanks notes follow the
+    same order, wording unchanged; pdfauthor in the PDF metadata (l.26)
+    likewise.
+    Change marking: the preamble block (soul, \sethlcolor, \soulregister,
+    \bss, \bsscut, \pk, \pkcut) and its comment to co-authors removed; 34
+    \bss{...} and \pk{...} wrappers replaced by their contents, and 6
+    \bsscut and \pkcut marks deleted. This supersedes items 73, 88 and 93.
+    references.bib, icmdp2026code: author field in the same order.
+    README.md: the same author order; the change-marking section removed.
+    No wording or number changed: the body is identical to the previous
+    version once the markers are ignored. 20 pages, no undefined references
+    or BibTeX warnings, no overfull boxes.
