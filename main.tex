@@ -28,15 +28,15 @@
 \algrenewcommand\algorithmicrequire{\textbf{Input:}}
 \algrenewcommand\algorithmicensure{\textbf{Output:}}
 \algrenewcommand\algorithmiccomment[1]{\hfill{\footnotesize$\triangleright$~#1}}
-% Change marking for co-author review: [BSS] edits on a red background, cuts
-% marked by a red triangle. P. Kulkarni's edits (\pk, \pkcut) are in yellow.
+% Change marking for co-author review: [BSS] edits (\bss, \bsscut) are no
+% longer highlighted. P. Kulkarni's edits (\pk, \pkcut) are in yellow.
 % Final version: \newcommand{\bss}[1]{#1}, \newcommand{\bsscut}{},
 % \newcommand{\pk}[1]{#1} and \newcommand{\pkcut}{}.
 \usepackage{soul}
 \sethlcolor{red!20}
 \soulregister\cite7 \soulregister\ref7 \soulregister\eqref7
-\newcommand{\bss}[1]{\hl{#1}}
-\newcommand{\bsscut}{\textcolor{red}{$^{\blacktriangledown}$}}
+\newcommand{\bss}[1]{#1}
+\newcommand{\bsscut}{}
 \newcommand{\pk}[1]{{\sethlcolor{yellow!60}\hl{#1}}}
 \newcommand{\pkcut}{\textcolor{yellow!75!black}{$^{\blacktriangledown}$}}
 

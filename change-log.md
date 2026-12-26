@@ -724,3 +724,10 @@ the code repository was not used for these edits.
     current version." cut; the next sentence draws the same lesson.
     Items 88-92: 20 pages, no undefined references or BibTeX warnings, no
     overfull boxes.
+93. [BSS] Red change marking for B. Saini's edits switched off.
+    main.tex, preamble (l.31-39): \newcommand{\bss}[1]{\hl{#1}} became
+    \newcommand{\bss}[1]{#1}, and \bsscut now prints nothing; the comment
+    above them says so. The \bss{...} and \bsscut wrappers stay in the
+    text, so the edits can still be found. The yellow marking for
+    P. Kulkarni's edits is unchanged. No wording changed; 20 pages, no
+    undefined references or BibTeX warnings, no overfull boxes.
