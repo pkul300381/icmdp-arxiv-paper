@@ -755,3 +755,9 @@ the code repository was not used for these edits.
     Reason: shielding is the closest existing method and runtime enforcement
     is a main component. 20 pages, no undefined references or BibTeX
     warnings, no overfull boxes.
+96. Code citation names the tagged version (2026-12-26).
+    references.bib, icmdp2026code: note "Revision a56ca5c" became "Version
+    1.0 (revision a56ca5c)". Tag v1.0 of the code repository points to
+    a56ca5c, so the cited code and all results are unchanged. The revision
+    stays because no DOI has been issued yet. 20 pages, no undefined
+    references or BibTeX warnings, no overfull boxes.
