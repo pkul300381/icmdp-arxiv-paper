@@ -747,3 +747,12 @@ the code repository was not used for these edits.
     No wording or number changed: the body is identical to the previous
     version once the markers are ignored. 20 pages, no undefined references
     or BibTeX warnings, no overfull boxes.
+95. Index Terms revised (2026-12-26).
+    main.tex, Index Terms (l.119-121): "Contextual Bandit", "Runtime
+    Enforcement" and "Shielding" added; "Intent Constraints" removed, since
+    "Intent-Constrained MDP (ICMDP)" covers it. Nine terms, in alphabetical
+    order. Requested by P. Kulkarni.
+    Reason: shielding is the closest existing method and runtime enforcement
+    is a main component; the bandit case is stated after
+    Theorem \ref{thm:runtime_gap} (item 87). 20 pages, no undefined
+    references or BibTeX warnings, no overfull boxes.
