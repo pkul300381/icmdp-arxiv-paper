@@ -1,0 +1,53 @@
+--- a/main.tex
++++ b/main.tex
+@@ -479,8 +479,20 @@
+ Chua et al. address constraint changes, by adapting to them rather than
+ through versioned activation.
+ Shielding can cover both planning and execution but has no language front
+-end. ICMDP compiles one validated rule from language and shares it between
+-stochastic planning over future states and filtering at execution. It also
++end. In its terms, planning or learning on the admissible set $\cA_I(s)$ is
++preemptive shielding, where the learner is offered only safe actions, and the
++runtime gate is a post-posed shield, which overrides an unsafe choice
++\cite{alshiekh2018shielding}; see also
++\cite{jansen2020probshields,koenighofer2025shields}. The same restriction can
++also be written as a zero-budget CMDP \cite{altman1999} or as a probability-one
++constraint \cite{sootla2022saute,castellano2022reinforcement}. For
++$\gamma=0$ it reduces to choosing the best admissible action in each state, a
++bandit whose available arms depend on the state \cite{kleinberg2010sleeping};
++the gate is then optimal, and the loss bound of
++Theorem~\ref{thm:runtime_gap} vanishes. What ICMDP adds is the arrangement
++around these mechanisms: it compiles one validated rule from language and
++shares it between stochastic planning over future states and filtering at
++execution. It also
+ checks the rule before activation, manages versioned updates, and records
+ decisions for audit. Table~\ref{tab:inherited} lists what each part builds on
+ and what it adds. Our comparison covers a targeted set of close precedents,
+--- a/change-log.md
++++ b/change-log.md
+@@ -394,4 +394,25 @@
+     dynamic shields (Corsi et al.), AgentSpec and ShieldAgent in the
+     table, after which "nine" must be updated in both places; the
+     wording of "We formulate" in the abstract (about l.95).
++68. Positioning paragraph reworded (Phase 1, Step 3).
++    main.tex, Related Work, "Positioning of this work" (about
++    l.476-487): after "...has no language front end." four sentences
++    are added. They (i) name the two mechanisms in shielding terms:
++    planning or learning on $\cA_I(s)$ is preemptive shielding and the
++    runtime gate is a post-posed shield; (ii) note that the same
++    restriction can be written as a zero-budget CMDP or a probability-one
++    constraint; (iii) note that for $\gamma=0$ the problem is the choice
++    of the best admissible action per state, a bandit with state-
++    dependent arms, where the gate is optimal and the bound of Theorem
++    \ref{thm:runtime_gap} vanishes; and (iv) say that what ICMDP adds is
++    the arrangement around these mechanisms. The remaining sentences are
++    unchanged.
++    references.bib: no change. Five entries added in Step 2a are now
++    cited: jansen2020probshields, koenighofer2025shields,
++    kleinberg2010sleeping, sootla2022saute, castellano2022reinforcement.
++    Reason: review Angle 2 (shielding, CMDP and bandit families): the
++    paragraph said only that shielding lacks a language front end and
++    did not say which parts of ICMDP are existing mechanisms.
++    No number, theorem, table or figure changed. Still open: Table I
++    rows for Corsi et al., AgentSpec and ShieldAgent, then "nine".
+ 
